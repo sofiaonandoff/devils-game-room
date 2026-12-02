@@ -1,0 +1,349 @@
+/* =================== 5일차 감옥 매치: 수식의 탑 =================== */
+{
+const rnd=DR.rnd,shuffle=DR.shuffle;
+let root,G;
+const $=s=>root.querySelector(s);
+const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
+const GOAL=7,THINK=60,EXTRA=12,BUILD=60;
+// 블록: 숫자 블록 {t:'n',v} / 기호 블록 {t:'o',op,v}
+function makeBlocks(){
+  const nums=shuffle([2,3,4,5,6,7,8,9]).slice(0,3).map(v=>({t:'n',v}));
+  const ops=[['+',2+rnd(5)],['+',2+rnd(6)],['−',1+rnd(4)],['−',2+rnd(5)],['×',2],['×',3]].map(([op,v])=>({t:'o',op,v}));
+  const all=shuffle(nums.concat(ops));all.forEach((b,i)=>b.id=i);
+  const st=[[],[],[]];all.forEach((b,i)=>st[i<3?i:rnd(3)].push(b.id));
+  return {blocks:all,st};
+}
+const lab=b=>b.t=='n'?String(b.v):b.op+b.v;
+const key=st=>st.map(s=>s.join(',')).join('|');
+// 탑 하나의 값: 맨 위는 숫자, 나머지는 기호. 위에서 아래로 읽고 ×가 먼저.
+function towerVal(s){
+  if(!s.length)return null;const seq=s.slice().reverse().map(i=>G.blocks[i]);
+  if(seq[0].t!='n'||seq.slice(1).some(b=>b.t!='o'))return null;
+  const terms=[];let cur=seq[0].v,sign=1;
+  for(const b of seq.slice(1)){if(b.op=='×')cur*=b.v;else{terms.push(sign*cur);sign=b.op=='+'?1:-1;cur=b.v}}
+  terms.push(sign*cur);return terms.reduce((a,b)=>a+b,0);
+}
+function moves(st){const r=[];st.forEach((s,i)=>{for(let k=1;k<=s.length;k++)for(let j=0;j<3;j++)if(j!=i)r.push([i,k,j])});return r}
+function apply(st,[i,k,j]){const n=st.map(s=>s.slice());const part=n[i].splice(n[i].length-k,k);n[j]=n[j].concat(part);return n}
+const done=(st,H,T)=>st.some(s=>s.length==H&&towerVal(s)===T);
+// 지금 상태에서 깊이 3까지 둘러보고 (층수,목표) → 최소 이동 수
+function survey(st){
+  const seen=new Map([[key(st),0]]);let fr=[st];const best=new Map();
+  for(let d=0;d<=3;d++){const nx=[];
+    fr.forEach(s=>{s.forEach(t=>{const v=towerVal(t);if(v!=null&&t.length>=2){const k=t.length+':'+v;if(!best.has(k))best.set(k,d)}});
+      if(d<3)moves(s).forEach(m=>{const n=apply(s,m),kk=key(n);if(!seen.has(kk)){seen.set(kk,d+1);nx.push(n)}})});fr=nx}
+  return best;
+}
+function solve(st,H,T,max=5){
+  const prev=new Map([[key(st),null]]);let fr=[st];
+  for(let d=0;d<=max;d++){const nx=[];
+    for(const s of fr){if(done(s,H,T)){const path=[];let k=key(s);while(prev.get(k)){const p=prev.get(k);path.unshift(p.m);k=p.k}return path}
+      if(d<max)for(const m of moves(s)){const n=apply(s,m),kk=key(n);if(!prev.has(kk)){prev.set(kk,{k:key(s),m});nx.push(n)}}}
+    fr=nx;if(fr.length>60000)break}
+  return null;
+}
+function newGame(){
+  const ps=[{name:'나',you:1}].concat(shuffle(DR.BOTS.slice()).slice(0,2).map(b=>({name:b[0],skill:.45+Math.random()*.45})));
+  ps.forEach((p,i)=>{p.id=i;p.score=0});
+  G={ps,round:0,log:[],...makeBlocks()};nextRound();
+}
+const P=i=>G.ps[i],me=()=>G.ps[0];
+function nextRound(){
+  const lo=Math.min(...G.ps.map(p=>p.score));
+  if(G.ps.some(p=>p.score>=GOAL)&&G.ps.filter(p=>p.score==lo).length==1||G.round>=30)return finish();
+  G.round++;
+  const best=survey(G.st),opts=[...best.entries()].filter(([k,d])=>d>=1&&d<=3).map(([k,d])=>{const [H,T]=k.split(':').map(Number);return {H,T,d}});
+  if(!opts.length){Object.assign(G,makeBlocks());return nextRound()}
+  const w=opts.filter(o=>o.d==2).length&&Math.random()<.6?opts.filter(o=>o.d==2):opts;const o=w[rnd(w.length)];
+  Object.assign(G,{H:o.H,T:o.T,min:o.d,phase:'think',decl:[],t0:Date.now(),sel:null,att:null});
+  G.ps.forEach(p=>{if(p.you)return;const mis=Math.random()>p.skill;
+    p.est=Math.max(1,o.d+(mis?(Math.random()<.35?-1:1):0));p.buzzAt=(5+o.d*6+Math.random()*10)*(1.7-p.skill)*1000});
+  render();tick();
+}
+function tick(){
+  if(G.phase=='think'||G.phase=='extra'){
+    const el=Date.now()-G.t0;
+    G.ps.forEach(p=>{if(p.you||G.decl.some(d=>d.id==p.id))return;
+      if(G.phase=='think'&&el>=p.buzzAt)declare(p.id,p.est);
+      else if(G.phase=='extra'&&el>=p.extraAt&&p.est<lowest().n)declare(p.id,p.est)});
+    const lim=G.phase=='think'?THINK:EXTRA,l=lim-(Date.now()-G.t0)/1000,e=$('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));
+    if(l<=0){if(G.phase=='think'){G.log.unshift({t:`${G.round}R: 아무도 버저를 누르지 않았다.`});return nextRound()}return challenge()}
+  }else if(G.phase=='build'){const l=BUILD-(Date.now()-G.t0)/1000,e=$('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)return result(false)}
+  else return;
+  DR.after(tick,200);
+}
+const lowest=()=>G.decl.slice().sort((a,b)=>a.n-b.n||a.at-b.at)[0];
+function declare(id,n){
+  if(G.decl.some(d=>d.id==id))return;
+  if(G.phase=='extra'&&n>=lowest().n&&!P(id).you)return;
+  G.decl.push({id,n,at:Date.now(),first:!G.decl.length});
+  if(G.phase=='think'){G.phase='extra';G.t0=Date.now();G.ps.forEach(p=>{if(!p.you)p.extraAt=(2+Math.random()*8)*1000})}
+  render();
+}
+function challenge(){
+  const c=lowest();G.chal=c;G.base=G.st.map(s=>s.slice());
+  if(P(c.id).you){G.phase='build';G.t0=Date.now();G.used=0;render();tick();return}
+  G.phase='botbuild';render();
+  const path=c.n>=G.min?solve(G.st,G.H,G.T,c.n):null;
+  if(!path){DR.after(()=>result(false),2200);return}
+  let k=0;const step=()=>{if(k>=path.length)return result(true);G.st=apply(G.st,path[k]);G.flash=path[k][2];k++;render();DR.after(step,900)};DR.after(step,900);
+}
+function result(ok){
+  const c=G.chal,p=P(c.id),pt=c.first?1:2;p.score+=ok?pt:-pt;if(!ok)G.st=G.base;
+  G.log.unshift({t:`${G.round}R 목표 ${G.T} (${G.H}층): ${p.name} ${c.n}번 선언 → ${ok?'성공':'실패'} ${ok?'+':'−'}${pt}`,c:ok?'p':'b'});
+  G.phase='res';G.ok=ok;render();DR.after(nextRound,2600);
+}
+function finish(){
+  G.phase='end';const r=G.ps.slice().sort((a,b)=>b.score-a.score),my=r.indexOf(me())+1;
+  DR.record('tower',{clear:my<r.length,score:me().score,text:`${me().score}점 · ${my}위`});render();
+}
+function render(){
+  DR.status(G.phase=='end'?'끝':`${G.round}라운드 · ${GOAL}점 먼저`);
+  const can=G.phase=='build';
+  const stacks=G.st.map((s,i)=>`<div class="twc ${G.flash===i?'fl':''} ${can&&G.sel?'tgt':''}" data-st="${i}"><div class="tws">${s.map((id,k)=>{const b=G.blocks[id],sel=G.sel&&G.sel.i==i&&k>=G.sel.k;
+    return `<button class="twb ${b.t} ${sel?'sel':''}" data-b="${i},${k}" ${can?'':'tabindex="-1"'}>${lab(b)}</button>`}).join('')}</div><small>${'ABC'[i]} · ${s.length}층${towerVal(s)!=null?` = ${towerVal(s)}`:''}</small></div>`).join('');
+  G.flash=null;
+  let ctl='';
+  if(G.phase=='think'||G.phase=='extra'){const mine=G.decl.find(d=>d.id==0),lo=G.decl.length?lowest():null;
+    ctl=`${lo?`<p>${G.decl.map(d=>`<b>${P(d.id).name}</b> ${d.n}번${d.first?' (최초)':''}`).join(' · ')}</p>`:''}
+    <p class="mut" style="font-size:14px">${G.phase=='think'?'몇 번 옮기면 만들 수 있을까? 버저를 누르고 이동 횟수를 선언하라.':`추가 선언 시간. 더 적은 횟수를 부르면 성공 +2 / 실패 −2.`}</p>
+    ${mine?'<p class="mut">선언 완료</p>':`<div class="row">${[1,2,3,4,5].map(n=>`<button class="${G.phase=='think'?'go':''}" data-d="${n}">${n}번</button>`).join('')}</div>`}<p>남은 시간 <b id="tc">${G.phase=='think'?THINK:EXTRA}</b>초</p>`}
+  else if(G.phase=='build')ctl=`<p><b>${G.chal.n}번 안에</b> 목표를 만든다. 옮긴 횟수 <b>${G.used}</b> / ${G.chal.n}</p><p class="mut" style="font-size:14px">블록을 누르면 그 위 블록까지 함께 집힌다. 그다음 옮길 탑을 누른다.</p><div class="row"><button id="rs">처음 상태로</button><button id="gv">포기</button><span>남은 <b id="tc">${BUILD}</b>초</span></div>`;
+  else if(G.phase=='botbuild')ctl=`<p><b>${P(G.chal.id).name}</b>가 ${G.chal.n}번 안에 도전 중…</p>`;
+  else if(G.phase=='res')ctl=`<div class="ann pop"><small>${P(G.chal.id).name}의 도전</small><b>${G.ok?'성공':'실패'}</b></div>`;
+  else if(G.phase=='end'){const r=G.ps.slice().sort((a,b)=>b.score-a.score);ctl=`<h2>${r.at(-1).you?'최하위 — 탈락':r[0].you?'1위로 생존':'생존'}</h2><table>${r.map((p,i)=>`<tr class="${i==r.length-1?'lose':p.you?'me':''}"><td>${i+1}</td><td>${p.name}</td><td class="n">${p.score}점</td></tr>`).join('')}</table><button class="go" id="re">다시 하기</button>`}
+  root.innerHTML=`<div class="grid2"><div class="card"><div class="row sp"><p class="k">${G.round}라운드</p>${G.phase!='end'?`<div class="twg"><span>목표</span><b>${G.T}</b><span>${G.H}층</span></div>`:''}</div>
+  <div class="twr">${stacks}</div><div class="pop" style="margin-top:12px">${ctl}</div></div>
+  <div class="stackg"><div class="card"><p class="k">점수 · ${GOAL}점이 나오면 최하위 탈락</p><table>${G.ps.map(p=>`<tr class="${p.you?'me':''}"><td>${p.name}</td><td class="n">${p.score}점</td></tr>`).join('')}</table></div>
+  <div class="card"><p class="k">기록</p><ul class="log">${G.log.slice(0,8).map(l=>`<li class="${l.c||''}">${l.t}</li>`).join('')||'<li class="mut">아직 없다</li>'}</ul></div></div></div>`;
+  root.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>declare(0,+b.dataset.d));
+  root.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{if(!can)return;e.stopPropagation();const [i,k]=b.dataset.b.split(',').map(Number);
+    if(G.sel&&G.sel.i!=i){move(G.sel.i,G.st[G.sel.i].length-G.sel.k,i);return}G.sel=G.sel&&G.sel.i==i&&G.sel.k==k?null:{i,k};render()});
+  root.querySelectorAll('[data-st]').forEach(c=>c.onclick=()=>{if(!can||!G.sel)return;const j=+c.dataset.st;if(j==G.sel.i)return;move(G.sel.i,G.st[G.sel.i].length-G.sel.k,j)});
+  on('rs',()=>{G.st=G.base.map(s=>s.slice());G.used=0;G.sel=null;render()});on('gv',()=>result(false));on('re',newGame);
+}
+function move(i,k,j){G.st=apply(G.st,[i,k,j]);G.used++;G.sel=null;G.flash=j;
+  if(done(G.st,G.H,G.T))return result(true);if(G.used>=G.chal.n)return result(false);render()}
+function intro(){
+  DR.status('준비');
+  root.innerHTML=`<div class="card"><p class="k">5일차 감옥 매치</p><h2>수식의 탑</h2>
+  <div class="rule"><ol><li>탑 세 개에 숫자 블록(<b>7</b>)과 기호 블록(<b>+4</b>, <b>×3</b>, <b>−2</b>)이 섞여 쌓여 있다.</li>
+  <li>라운드마다 <b>목표 수</b>와 <b>층수</b>가 나온다. 그 층수의 탑을 위에서 아래로 읽은 식이 목표 수가 되면 완성. 맨 위는 반드시 숫자 블록이고, ×는 +·−보다 먼저 계산한다.</li>
+  <li>이동 한 번 = 한 탑의 위쪽에서 원하는 만큼 블록을 집어 다른 탑 위로 옮기기.</li>
+  <li>먼저 버저를 누른 사람이 이동 횟수를 선언하면, 나머지는 ${EXTRA}초 안에 한 번씩 더 적은 횟수를 선언할 수 있다. 가장 적게 부른 사람이 직접 도전한다.</li>
+  <li>최초 선언자가 도전하면 성공 +1 / 실패 −1, 추가 선언자가 도전하면 성공 +2 / 실패 −2. 탑은 다음 라운드에도 그대로 이어진다.</li>
+  <li>누군가 <b>${GOAL}점</b>이 되면 끝, 그때 최하위가 탈락한다.</li></ol></div>
+  <p class="mut" style="font-size:14px">3인전 (나 + 봇 2명). 블록 구성은 방송에서 공개되지 않아 직접 정했다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
+}
+DR.games.tower={title:'수식의 탑',start(r){root=r;intro()}};
+DR.towerTest={towerVal:s=>towerVal(s)};
+}
+
+/* =================== 5일차 유배지 매치: 만국기 =================== */
+{
+const rnd=DR.rnd,shuffle=DR.shuffle;
+let root,G;
+const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
+const W='#ffffff';
+const FL=[
+ ['프랑스','v',['#0055A4',W,'#EF4135']],['이탈리아','v',['#009246',W,'#CE2B37']],['아일랜드','v',['#169B62',W,'#FF883E']],['코트디부아르','v',['#F77F00',W,'#009E60']],
+ ['벨기에','v',['#1a1a1a','#FDDA24','#EF3340']],['루마니아','v',['#002B7F','#FCD116','#CE1126']],['차드','v',['#002664','#FECB00','#C60C30']],['말리','v',['#14B53A','#FCD116','#CE1126']],
+ ['기니','v',['#CE1126','#FCD116','#009460']],['나이지리아','v',['#008751',W,'#008751']],['페루','v',['#D91023',W,'#D91023']],
+ ['독일','h',['#1a1a1a','#DD0000','#FFCE00']],['네덜란드','h',['#AE1C28',W,'#21468B']],['러시아','h',[W,'#0039A6','#D52B1E']],['룩셈부르크','h',['#EA141D',W,'#51ADDA']],
+ ['오스트리아','h',['#ED2939',W,'#ED2939']],['헝가리','h',['#CE2939',W,'#477050']],['불가리아','h',[W,'#00966E','#D62612']],['리투아니아','h',['#FDB913','#006A44','#C1272D']],
+ ['에스토니아','h',['#0072CE','#1a1a1a',W]],['예멘','h',['#CE1126',W,'#1a1a1a']],['시에라리온','h',['#1EB53A',W,'#0072C6']],['가봉','h',['#009E60','#FCD116','#3A75C4']],
+ ['아르메니아','h',['#D90012','#0033A0','#F2A800']],['볼리비아','h',['#D52B1E','#F9E300','#007934']],['폴란드','h',[W,'#DC143C']],['인도네시아','h',['#CE1126',W]],['모나코','h',['#CE1126',W],1],
+ ['우크라이나','h',['#0057B7','#FFD700']],['콜롬비아','h',['#FCD116','#003893','#CE1126'],[2,1,1]],['태국','h',['#A51931','#F4F5F8','#2D2A4A','#F4F5F8','#A51931'],[1,1,2,1,1]],
+ ['코스타리카','h',['#002B7F',W,'#CE1126',W,'#002B7F'],[1,1,2,1,1]],['라트비아','h',['#9E3039',W,'#9E3039'],[2,1,2]],
+ ['스웨덴','x',['#006AA7','#FECC00']],['핀란드','x',[W,'#002F6C']],['덴마크','x',['#C8102E',W]],['노르웨이','x',['#BA0C2F',W,'#00205B']],['아이슬란드','x',['#02529C',W,'#DC1E35']],
+ ['일본','d',[W,'#BC002D'],.5],['방글라데시','d',['#006A4E','#F42A41'],.45],['팔라우','d',['#4AADD6','#FFDE00'],.45],['스위스','s',['#DA291C',W]],
+ ['체코','t',[W,'#D7141A','#11457E']],['마다가스카르','b',[W,'#FC3D32','#007E3A']],['베냉','b',['#008751','#FCD116','#E8112D']],['아랍에미리트','b',['#FF0000','#00732F',W,'#1a1a1a']]
+];
+function flag(i,w=96){
+  const [n,t,c,x]=FL[i],h=w*2/3;let s='';
+  if(t=='v')s=c.map((k,j)=>`<rect x="${j*w/3}" width="${w/3+.5}" height="${h}" fill="${k}"/>`).join('');
+  else if(t=='h'){const wt=Array.isArray(x)?x:c.map(()=>1),tot=wt.reduce((a,b)=>a+b,0);let y=0;s=c.map((k,j)=>{const r=`<rect y="${y}" width="${w}" height="${h*wt[j]/tot+.5}" fill="${k}"/>`;y+=h*wt[j]/tot;return r}).join('');if(x===1)s=`<g transform="scale(1 1)">${s}</g>`}
+  else if(t=='x'){const a=w*.3,b=h*.18;s=`<rect width="${w}" height="${h}" fill="${c[0]}"/><rect x="${a}" width="${b}" height="${h}" fill="${c[1]}"/><rect y="${h/2-b/2}" width="${w}" height="${b}" fill="${c[1]}"/>`;
+    if(c[2])s+=`<rect x="${a+b*.25}" width="${b*.5}" height="${h}" fill="${c[2]}"/><rect y="${h/2-b/4}" width="${w}" height="${b*.5}" fill="${c[2]}"/>`}
+  else if(t=='d')s=`<rect width="${w}" height="${h}" fill="${c[0]}"/><circle cx="${w*x}" cy="${h/2}" r="${h*.3}" fill="${c[1]}"/>`;
+  else if(t=='s')s=`<rect width="${w}" height="${h}" fill="${c[0]}"/><rect x="${w/2-h*.1}" y="${h*.2}" width="${h*.2}" height="${h*.6}" fill="${c[1]}"/><rect x="${w/2-h*.3}" y="${h*.4}" width="${h*.6}" height="${h*.2}" fill="${c[1]}"/>`;
+  else if(t=='t')s=`<rect width="${w}" height="${h/2}" fill="${c[0]}"/><rect y="${h/2}" width="${w}" height="${h/2}" fill="${c[1]}"/><polygon points="0,0 ${w/2},${h/2} 0,${h}" fill="${c[2]}"/>`;
+  else if(t=='b'){const st=c.slice(1);s=st.map((k,j)=>`<rect y="${j*h/st.length}" width="${w}" height="${h/st.length+.5}" fill="${k}"/>`).join('')+`<rect width="${w/(st.length==3?4:3)}" height="${h}" fill="${c[0]}"/>`}
+  return `<svg class="flg" viewBox="0 0 ${w} ${h}" role="img" aria-label="국기"><rect width="${w}" height="${h}" fill="#888"/>${s}<rect width="${w}" height="${h}" fill="none" stroke="#0003"/></svg>`;
+}
+const ROUNDS=3;
+function newGame(){
+  const ps=[{name:'나',you:1}].concat(shuffle(DR.BOTS.slice()).slice(0,3).map(b=>({name:b[0],skill:.35+Math.random()*.5})));
+  ps.forEach((p,i)=>{p.id=i;p.score=0;p.hist=[]});G={ps,round:0,only:null};nextRound();
+}
+const me=()=>G.ps[0];
+function nextRound(){
+  G.round++;const idx=shuffle([...FL.keys()]);G.shown=idx.slice(0,10);G.opts=shuffle(idx.slice(0,25));G.pick=new Set();G.k=0;G.phase='show';render();
+  const step=()=>{G.k++;if(G.k>=G.shown.length){G.phase='pick';G.t0=Date.now();render();tick();return}render();DR.after(step,1000)};DR.after(step,1000);
+}
+function tick(){if(G.phase!='pick')return;const l=40-(Date.now()-G.t0)/1000,e=root.querySelector('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)return submit();DR.after(tick,250)}
+function submit(){
+  if(G.phase!='pick')return;const sh=new Set(G.shown);
+  G.ps.forEach(p=>{if(!G.only||G.only.includes(p.id)){let s;if(p.you)s=[...G.pick].filter(i=>sh.has(i)).length;else{s=0;for(let i=0;i<5;i++)if(Math.random()<.35+p.skill*.55)s++}p.hist.push(s);p.score+=s;p.last=s}else p.last=null});
+  G.phase='res';
+  const pool=G.ps.filter(p=>!G.only||G.only.includes(p.id));
+  if(G.round>=ROUNDS){const lo=Math.min(...pool.map(p=>p.score)),low=pool.filter(p=>p.score==lo);
+    if(low.length>1){G.only=low.map(p=>p.id);G.tie=1}else{G.phase='end';G.out=low[0];DR.record('flags',{clear:!low[0].you,score:me().score,text:`${me().score}개 정답`})}}
+  render();
+}
+function render(){
+  DR.status(G.phase=='end'?'끝':`${G.round}${G.round>ROUNDS?' (연장)':''} 라운드`);
+  let main='';
+  if(G.phase=='show')main=`<p class="k">외워라 · ${Math.min(G.k+1,10)} / 10</p><div class="flbig">${flag(G.shown[G.k],300)}</div>`;
+  else if(G.phase=='pick')main=`<div class="row sp"><p class="k">방금 나온 국기 <b>5개</b>를 골라라 (${G.pick.size}/5)</p><span>남은 <b id="tc">40</b>초</span></div>
+    <div class="flgrid">${G.opts.map(i=>`<button class="flb ${G.pick.has(i)?'on':''}" data-f="${i}" aria-pressed="${G.pick.has(i)}">${flag(i)}</button>`).join('')}</div>
+    <button class="go" id="sb" ${G.pick.size==5?'':'disabled'} style="margin-top:10px">제출</button>`;
+  else{const sh=new Set(G.shown);main=`<p class="k">${G.round}라운드 정답 · 금테가 방금 나온 국기</p><div class="flgrid">${G.opts.map(i=>`<div class="flb ${sh.has(i)?'ans':''} ${G.pick.has(i)?(sh.has(i)?'ok':'bad'):''}">${flag(i)}<small>${FL[i][0]}</small></div>`).join('')}</div>
+    ${G.phase=='end'?`<div class="rule pop"><b style="font-size:20px">${G.out.you?'가장 적게 맞혔다 — 유배지에서도 탈락':'통과 — 유배지에 남는다'}</b></div><button class="go" id="re">다시 하기</button>`:`<button class="go" id="nx" style="margin-top:10px">${G.tie&&G.round>=ROUNDS?'동점자 연장전':'다음 라운드'}</button>`}`}
+  root.innerHTML=`<div class="grid2"><div class="card">${main}</div><div class="stackg"><div class="card"><p class="k">유배지 매치 · ${ROUNDS}라운드 합계 최하위 1명 탈락</p>
+  <table>${G.ps.map(p=>`<tr class="${p.you?'me':''} ${G.phase=='end'&&G.out===p?'lose':''}"><td>${p.name}</td><td class="mut">${p.hist.join(' + ')||'-'}</td><td class="n">${p.score}</td></tr>`).join('')}</table></div>
+  <div class="card"><p class="k">방법</p><p class="mut" style="font-size:14px;margin:0">국기 10개가 1초씩 지나간다. 이어 나오는 25개 가운데 방금 본 국기 5개를 고른다. 색 배열이 비슷한 함정이 섞여 있다.</p></div></div></div>`;
+  root.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const i=+b.dataset.f;if(G.pick.has(i))G.pick.delete(i);else if(G.pick.size<5)G.pick.add(i);render()});
+  on('sb',submit);on('nx',nextRound);on('re',newGame);
+}
+function intro(){
+  DR.status('준비');
+  root.innerHTML=`<div class="card"><p class="k">5일차 유배지 매치</p><h2>만국기</h2>
+  <div class="rule"><ol><li>국기 10개가 1초에 하나씩 지나간다.</li><li>25개의 보기에서 방금 본 국기 5개를 골라 표시한다. 맞힌 개수가 점수.</li>
+  <li>${ROUNDS}라운드 합계가 가장 낮은 1명이 유배지에서도 탈락한다. 동점이면 동점자끼리 연장.</li></ol></div>
+  <p class="mut" style="font-size:14px">4인전 (나 + 봇 3명). 국기는 단순화해 그렸다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
+}
+DR.games.flags={title:'만국기',start(r){root=r;intro()}};
+}
+
+/* =================== 5일차 메인 매치: 히든 워드 =================== */
+{
+const rnd=DR.rnd,shuffle=DR.shuffle;
+let root,G;
+const $=s=>root.querySelector(s);
+const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
+// 숨길 단어 → 힌트 후보와 유사도(%). 방송은 AI가 계산했지만 여기서는 손으로 정한 값이다.
+const RAW={
+'바다':'파도 96,해변 93,바닷물 97,수평선 88,물결 86,갈매기 74,모래 70,섬 68,고래 66,등대 64,조개 63,배 60,소금 58,수영 57,여름 52,호수 50,강 48,휴가 45,하늘 38,태풍 44',
+'학교':'교실 95,학생 93,선생님 91,수업 89,운동장 80,시험 78,숙제 77,졸업 75,급식 72,칠판 74,방학 66,교복 70,친구 55,공부 69,가방 45,종 40,도서관 58,입학 76',
+'커피':'에스프레소 96,카페 93,원두 94,라떼 92,카페인 88,머그잔 66,아침 55,설탕 50,우유 60,녹차 58,바리스타 85,향기 48,쓴맛 62,잠 40,케이크 42,빵 38',
+'겨울':'눈 92,추위 91,한겨울 97,크리스마스 80,눈사람 82,장갑 74,목도리 76,스키 70,난로 68,얼음 72,연말 63,입김 66,감기 55,코트 60,봄 52,여름 48',
+'병원':'의사 94,간호사 92,환자 91,진료 89,수술 87,약 70,주사 75,응급실 95,입원 88,구급차 80,감기 50,붕대 62,침대 48,마스크 55,흰색 35,대기실 66',
+'기차':'열차 97,철도 93,기차역 95,선로 90,승객 72,기관사 82,터널 64,여행 55,표 58,창문 40,도시락 50,지하철 84,속도 46,버스 62,플랫폼 86,칸 66',
+'사랑':'연애 93,애정 96,연인 90,고백 86,키스 80,결혼 78,하트 82,설렘 84,이별 74,짝사랑 92,편지 55,장미 63,우정 60,가족 52,질투 66,반지 58',
+'도서관':'책 92,서재 90,열람실 95,사서 93,대출 82,독서 86,조용함 70,책장 85,공부 66,시험 50,학교 58,잡지 60,신문 52,연필 38,의자 35,카드 30',
+'축구':'공 86,골 90,월드컵 92,풋볼 97,선수 84,경기장 82,심판 78,잔디 70,슈팅 88,감독 72,야구 66,농구 64,응원 62,유니폼 68,호루라기 60,달리기 50',
+'피아노':'건반 95,그랜드피아노 97,연주 90,악보 88,음악 86,피아니스트 94,페달 80,조율 76,바이올린 72,기타 66,합창 58,콘서트 74,손가락 55,검은색 40,흰색 38,레슨 64',
+'비행기':'항공기 97,공항 92,조종사 90,날개 84,여객기 96,활주로 88,여행 62,승무원 86,하늘 70,구름 58,여권 66,기차 60,새 50,엔진 74,창가 52,멀미 48',
+'고양이':'야옹이 97,새끼고양이 95,강아지 82,털 74,수염 78,발톱 72,생선 60,쥐 70,츤데레 58,반려동물 88,호랑이 66,사료 76,상자 50,털실 62,골골송 80,집사 84',
+'생일':'케이크 90,생일파티 97,촛불 88,선물 86,축하 85,나이 74,미역국 82,파티 80,기념일 76,풍선 70,노래 58,친구 55,카드 60,케이크칼 64,태어남 92,돌잔치 72',
+'감옥':'교도소 97,죄수 94,감방 96,수감 92,창살 86,간수 84,범죄 80,탈옥 88,재판 70,경찰 66,자유 55,벌 64,수갑 76,형벌 82,섬 30,담장 60',
+'시계':'시간 92,초침 95,손목시계 97,알람 84,시곗바늘 96,분 80,벽시계 94,달력 66,타이머 82,모래시계 86,배터리 55,약속 50,해시계 78,종 52,아침 40,팔찌 58',
+'우산':'비 90,양산 92,장마 84,우비 88,소나기 80,장화 76,우산꽂이 94,접이식 72,천둥 58,구름 52,빗방울 82,젖음 70,햇빛 45,바람 50,파라솔 86,손잡이 55',
+'거울':'반사 92,얼굴 74,화장 78,유리 84,비추다 86,모습 76,화장대 88,손거울 97,셀카 70,빛 55,백설공주 68,욕실 62,반영 90,창문 52,미용실 58,눈 40',
+'사과':'과일 90,배 76,빨강 72,과수원 82,사과나무 96,딸기 70,주스 66,껍질 60,씨앗 58,뉴턴 74,가을 62,홍로 88,부사 92,파이 55,잼 52,바나나 64',
+'경찰':'순경 96,경찰관 97,형사 92,경찰서 94,수갑 82,범인 84,순찰차 88,사이렌 74,도둑 78,제복 68,신고 72,수사 86,감옥 66,군인 60,호루라기 55,교통 58',
+'영화':'영화관 94,극장 92,감독 84,배우 86,팝콘 76,스크린 88,시사회 82,예고편 85,드라마 72,관객 78,티켓 62,자막 70,조명 50,소설 55,음악 48,주인공 74',
+'김치':'배추 88,깍두기 90,김장 95,총각김치 96,고춧가루 84,발효 80,반찬 82,된장 66,밥 60,젓갈 78,빨강 50,항아리 70,라면 58,식탁 52,냉장고 55,마늘 72',
+'컴퓨터':'노트북 92,데스크톱 96,키보드 84,모니터 86,마우스 82,인터넷 74,프로그램 80,코딩 72,게임 62,스마트폰 70,전기 50,화면 66,파일 64,책상 45,부팅 88,피시 97',
+'결혼':'결혼식 96,신랑 92,신부 93,웨딩 95,반지 84,부부 86,청첩장 88,혼인 97,사랑 70,연애 66,가족 64,드레스 78,꽃다발 62,이혼 74,축가 72,하객 80',
+'우주':'은하 92,별 84,행성 88,우주선 90,우주인 86,달 80,태양 78,블랙홀 82,외계인 76,지구 74,로켓 85,천문학 94,중력 70,하늘 55,어둠 50,코스모스 97',
+'돈':'현금 95,지폐 96,동전 90,금액 88,월급 84,부자 80,은행 82,지갑 78,가격 76,용돈 86,저축 74,카드 66,세금 70,빚 72,복권 64,금 60',
+'꿈':'잠 82,악몽 94,몽상 96,희망 76,목표 72,밤 60,베개 58,해몽 92,환상 84,소원 78,현실 66,잠꼬대 74,침대 55,미래 62,별 45,구름 40'
+};
+const DATA={};for(const [w,s] of Object.entries(RAW))DATA[w]=s.split(',').map(x=>{const [h,v]=x.trim().split(' ');return {h,v:+v}});
+const WORDS=Object.keys(DATA);
+const norm=s=>(s||'').replace(/\s+/g,'').trim();
+function newGame(){
+  const ps=[{name:'나',you:1}].concat(shuffle(DR.BOTS.slice()).slice(0,4).map(b=>({name:b[0],skill:.45+Math.random()*.4})));
+  ps.forEach((p,i)=>{p.id=i;p.score=0});
+  const pool=shuffle(WORDS.slice());ps.forEach((p,i)=>p.env=pool.slice(i*5,i*5+5));
+  G={ps,round:1,order:shuffle(ps.map(p=>p.id)),ti:0,log:[]};chooseWords();
+}
+const P=i=>G.ps[i],me=()=>G.ps[0];
+function chooseWords(){
+  G.ps.forEach(p=>{if(!p.you){const c=p.env.filter(w=>w!==p.w1);p.word=c[rnd(c.length)]}});
+  G.phase='choose';render();
+}
+function startTurn(){
+  if(G.ti>=G.order.length){if(G.round==2)return finish();G.round=2;G.ti=0;G.order=G.ps.slice().sort((a,b)=>a.score-b.score).map(p=>p.id);G.ps.forEach(p=>p.w1=p.word);return chooseWords()}
+  const q=P(G.order[G.ti]);G.q=q;G.stage=1;G.used=new Set();startStage();
+}
+function startStage(){
+  G.hints=[];G.forced=null;G.guesses=[];G.phase='hint';render();
+  if(!G.q.you)botHints();
+}
+function addHint(h){
+  const d=DATA[G.q.word].find(x=>x.h==h);if(!d||G.used.has(h))return;G.used.add(h);G.hints.push(d);
+  if(d.v>=95){G.log.unshift({t:`${G.q.name}의 힌트 '${h}' ${d.v}% — 95% 이상, 힌트 종료`,c:'b'});return endHints()}
+  if(G.hints.length>=10)return endHints();render();
+}
+function endHints(){
+  if(G.phase!='hint')return;
+  if(!G.hints.some(h=>h.v>=95)){const c=DATA[G.q.word].filter(x=>!G.used.has(x.h)&&x.v>=90&&x.v<95);const f=c.length?c[rnd(c.length)]:DATA[G.q.word].filter(x=>!G.used.has(x.h)).sort((a,b)=>b.v-a.v)[0];
+    if(f){G.forced=f;G.used.add(f.h)}}
+  G.phase='guess';G.t0=Date.now();render();
+  if(G.q.you){DR.after(()=>resolve(),1800)}else tick();
+}
+function botHints(){
+  const c=shuffle(DATA[G.q.word].filter(x=>!G.used.has(x.h)&&x.v<92&&x.v>=35)),n=Math.min(c.length,3+rnd(4));let k=0;
+  const step=()=>{if(G.phase!='hint')return;if(k>=n)return endHints();addHint(c[k++].h);if(G.phase=='hint')DR.after(step,900)};DR.after(step,900);
+}
+function tick(){if(G.phase!='guess'||G.q.you)return;const l=40-(Date.now()-G.t0)/1000,e=$('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)return resolve(null);DR.after(tick,250)}
+function resolve(myGuess){
+  if(G.phase!='guess')return;
+  const mult=G.round,clues=G.hints.concat(G.forced?[G.forced]:[]),mx=Math.max(0,...clues.map(c=>c.v));
+  const right=[];G.guesses=[];
+  G.ps.forEach(p=>{if(p===G.q)return;let g;
+    if(p.you){g=norm(myGuess);if(!g)return}
+    else{const pr=p.skill*Math.pow(Math.max(0,Math.min(1,(mx-58)/40)),1.4)*(1+.2*(G.stage-1));g=Math.random()<pr?G.q.word:WORDS[rnd(WORDS.length)];if(g==G.q.word&&Math.random()<.04)g=WORDS[rnd(WORDS.length)]}
+    G.guesses.push({p,g,ok:g==G.q.word});if(g==G.q.word)right.push(p)});
+  if(right.length){right.forEach(p=>p.score+=mult);G.log.unshift({t:`${G.q.name}의 '${G.q.word}' — ${right.map(p=>p.name).join('·')} 정답 (+${mult})`,c:'p'});G.phase='stageRes';G.next='turn'}
+  else{const pt=G.stage*mult;G.q.score+=pt;G.log.unshift({t:`${G.q.name} ${G.stage}차 방어 성공 +${pt}`});G.phase='stageRes';G.next=G.stage<3?'stage':'turn'}
+  render();DR.after(()=>{if(G.phase!='stageRes')return;if(G.next=='stage'){G.stage++;startStage()}else{G.ti++;startTurn()}},3200);
+}
+function finish(){
+  G.phase='end';const r=G.ps.slice().sort((a,b)=>b.score-a.score),my=r.indexOf(me())+1;
+  DR.record('hidden',{clear:my<r.length,score:me().score,text:`${me().score}점 · ${my}위`});render();
+}
+function render(){
+  DR.status(G.phase=='end'?'끝':`${G.round}라운드${G.round==2?' (점수 2배)':''}`);
+  let main='';const q=G.q;
+  const clueList=()=>`<div class="hwl">${G.hints.map(h=>`<span class="hwc ${h.v>=95?'hi':''}"><b>${h.h}</b><i>${h.v}%</i></span>`).join('')}${G.forced?`<span class="hwc fo"><b>${G.forced.h}</b><i>${G.forced.v}%</i><small>강제 공개</small></span>`:''}</div>`;
+  if(G.phase=='choose'){const m=me(),c=m.env.filter(w=>w!==m.w1);
+    main=`<p class="k">${G.round}라운드 · 히든 워드 정하기</p><h3 style="font-size:24px">내 봉투 속 단어 가운데 하나를 숨긴다</h3><div class="row">${c.map(w=>`<button class="go" data-w="${w}">${w}</button>`).join('')}</div>${m.w1?`<p class="mut">1라운드에 쓴 '${m.w1}'은 다시 쓸 수 없다.</p>`:''}`}
+  else if(G.phase=='hint'){
+    if(q.you){const left=DATA[q.word].filter(x=>!G.used.has(x.h));const menu=G.menu&&G.menu.w==q.word+G.stage?G.menu.l:(G.menu={w:q.word+G.stage,l:shuffle(left.map(x=>x.h)).slice(0,14)}).l;
+      main=`<p class="k">내가 출제자 · ${G.stage}차 힌트 · 내 히든 워드 <b style="color:var(--gold)">${q.word}</b></p>${clueList()}
+      <p class="mut" style="font-size:14px">힌트를 고르면 유사도가 모두에게 공개된다. 95% 이상이 나오면 바로 끝. 3개 이상 낸 뒤 멈출 수 있고, 멈추면 90%대 단어 하나가 강제로 공개된다.</p>
+      <div class="row">${menu.filter(h=>!G.used.has(h)).map(h=>`<button data-h="${h}">${h}</button>`).join('')}</div>
+      <button class="go" id="stop" ${G.hints.length>=3?'':'disabled'} style="margin-top:10px">힌트 그만 (${G.hints.length}/10)</button>`}
+    else main=`<p class="k">${q.name}의 ${G.stage}차 힌트</p>${clueList()}<p class="mut">힌트가 나오는 중…</p>`}
+  else if(G.phase=='guess'){
+    main=`<p class="k">${q.you?'다른 사람들이 추리하는 중':`${q.name}의 히든 워드는?`} · ${G.stage}차</p>${clueList()}
+    ${q.you?'<p class="mut">…</p>':`<form id="gf" class="row"><input id="gv" autocomplete="off" placeholder="한 단어" style="width:180px;font-size:20px" aria-label="답"><button class="go">답 제출</button><span>남은 <b id="tc">40</b>초</span></form><p class="mut" style="font-size:13px">기회는 한 번. 틀려도 감점은 없다.</p>`}`}
+  else if(G.phase=='stageRes'){
+    main=`<p class="k">${q.name}의 ${G.stage}차 결과</p>${clueList()}<div class="ann pop"><small>히든 워드</small><b>${G.guesses.some(g=>g.ok)?q.word:(q.you?q.word:'???')}</b><small>${G.guesses.filter(g=>g.ok).map(g=>g.p.name).join('·')||'아무도 못 맞혔다'}</small></div>
+    <p class="mut" style="font-size:14px">${G.guesses.map(g=>`${g.p.name}: '${g.g}'${g.ok?' ✓':''}`).join(' · ')}</p>`}
+  else if(G.phase=='end'){const r=G.ps.slice().sort((a,b)=>b.score-a.score);
+    main=`<h2>${r.at(-1).you?'최하위 — 탈락':r[0].you?'1위 — 생활동으로':'생존'}</h2><table>${r.map((p,i)=>`<tr class="${i==r.length-1?'lose':p.you?'me':''}"><td>${i+1}</td><td>${p.name}</td><td class="mut">${p.w1} · ${p.word}</td><td class="n">${p.score}점</td></tr>`).join('')}</table><button class="go" id="re">다시 하기</button>`}
+  root.innerHTML=`<div class="grid2"><div class="card pop">${main}</div><div class="stackg"><div class="card"><p class="k">승점 · 최하위 탈락</p>
+  <table>${G.ps.map(p=>`<tr class="${p.you?'me':''} ${G.q===p&&G.phase!='end'?'cur':''}"><td>${p.name}${G.q===p&&G.phase!='end'?' · 출제 중':''}</td><td class="n">${p.score}</td></tr>`).join('')}</table></div>
+  <div class="card"><p class="k">기록</p><ul class="log">${G.log.slice(0,8).map(l=>`<li class="${l.c||''}">${l.t}</li>`).join('')||'<li class="mut">아직 없다</li>'}</ul></div></div></div>`;
+  root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{me().word=b.dataset.w;startTurn()});
+  root.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>addHint(b.dataset.h));
+  on('stop',endHints);on('re',newGame);
+  const gf=$('#gf');if(gf){gf.onsubmit=e=>{e.preventDefault();resolve($('#gv').value)};$('#gv').focus()}
+}
+function intro(){
+  DR.status('준비');
+  root.innerHTML=`<div class="card"><p class="k">5일차 메인 매치</p><h2>히든 워드</h2>
+  <div class="rule"><ol><li>각자 봉투에서 받은 명사 5개 가운데 하나를 <b>히든 워드</b>로 숨긴다. 2라운드, 라운드마다 모두 한 번씩 출제자가 된다.</li>
+  <li>출제자는 히든 워드와 관련된 힌트 단어를 최대 10개 낸다. 힌트마다 히든 워드와의 <b>유사도(%)</b>가 공개된다.</li>
+  <li>유사도 95% 이상인 힌트가 나오면 힌트는 그 즉시 끝. 95%가 끝내 나오지 않으면 유사도 90%대 단어 하나가 강제로 공개된다.</li>
+  <li>나머지는 히든 워드를 맞힐 기회를 한 번 얻는다. 맞힌 사람 모두 +1. 아무도 못 맞히면 출제자가 1차 +1, 2차 +2, 3차 +3을 얻고 다음 힌트로 넘어간다 (최대 3차).</li>
+  <li>2라운드는 모든 점수 2배. 최종 최하위는 탈락.</li></ol></div>
+  <p class="mut" style="font-size:14px">5인전 (나 + 봇 4명). 방송은 AI가 유사도를 계산했지만, 여기서는 단어 ${WORDS.length}개마다 힌트 후보와 유사도를 직접 정해 두었다. 그래서 내가 출제할 때는 정해진 후보 가운데서 힌트를 고른다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
+}
+DR.games.hidden={title:'히든 워드',start(r){root=r;intro()}};
+}

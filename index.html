@@ -264,6 +264,53 @@ button.gslot,button.gseat{cursor:pointer;border-color:var(--line)}button.gslot:h
 .gguess{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.gguess button{display:flex;flex-direction:column;gap:2px;padding:8px}.gguess small{color:var(--mut);font-size:11px}
 .ann.fade{animation:annfade 3.6s forwards}@keyframes annfade{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 .phist{font-size:13px;margin:-4px 0 8px}
+/* 5~7일차 */
+.twg{display:flex;align-items:baseline;gap:8px;padding:6px 14px;border-radius:12px;background:color-mix(in srgb,var(--gold) 16%,transparent)}.twg b{font:400 36px 'Black Han Sans';color:var(--blood)}.twg span{font-size:13px;color:var(--mut)}
+.twr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.twc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:1px dashed var(--line);border-radius:12px;min-height:300px;justify-content:flex-end}
+.twc.tgt{border-color:var(--gold);cursor:pointer}.twc.fl{background:color-mix(in srgb,var(--gold) 14%,transparent)}.twc small{color:var(--mut);font-size:12px}
+.tws{display:flex;flex-direction:column-reverse;gap:3px;width:100%;align-items:center}
+.twb{width:min(100%,120px);min-height:36px;padding:4px;font:400 20px 'Black Han Sans';border-radius:6px}.twb.n{background:linear-gradient(#f3d27a,#c89a2a);color:#2a1d00;border-color:#0003}.twb.o{background:var(--pan2)}.twb.sel{outline:3px solid var(--blood);outline-offset:1px}
+.flg{display:block;width:100%;height:auto;border-radius:3px}.flbig{width:min(100%,320px);margin:20px auto}
+.flgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.flb{padding:4px;min-height:0;border-radius:8px;border:2px solid transparent;background:var(--pan2);display:flex;flex-direction:column;gap:2px;align-items:center}.flb small{font-size:11px;color:var(--mut);font-weight:400}
+.flb.on{border-color:var(--blood)}.flb.ans{border-color:var(--gold)}.flb.ok{box-shadow:0 0 0 3px #5fc98a}.flb.bad{opacity:.55}
+.hwl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hwc{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:999px;background:var(--pan2);border:1px solid var(--line)}
+.hwc i{font-style:normal;font:400 18px 'Black Han Sans';color:var(--gold)}.hwc.hi{border-color:var(--blood)}.hwc.hi i{color:var(--blood)}.hwc.fo{border-color:var(--gold)}.hwc small{font-size:11px;color:var(--mut)}
+tr.cur td{background:color-mix(in srgb,var(--blood) 10%,transparent)}
+.hsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.hsp{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.hsp.cur{border-color:var(--blood);background:color-mix(in srgb,var(--blood) 8%,transparent)}
+.hsp.outp,.hsp.fd{opacity:.5}.hsp.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.hsp small{color:var(--mut);font-size:12px;min-height:16px}
+.hsc{display:flex;gap:4px;flex-wrap:wrap}.hs{width:32px;height:44px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:400 20px 'Black Han Sans';background:#f6efe2;color:#1b1214;border:1px solid #0002}
+.hs.bk{background:repeating-linear-gradient(45deg,#3a2e33,#3a2e33 4px,#2b2226 4px,#2b2226 8px);color:var(--gold)}.hs.op{box-shadow:0 0 0 2px var(--gold)}
+.gbr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0}
+.gbx{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;min-height:0;border-radius:10px;background:var(--pan2);border:1px solid var(--line);font-weight:700}
+.gbx .cup{width:70%;height:12px;border-radius:6px 6px 2px 2px;background:var(--bc);border:1px solid #0004}.gbx b{font:400 26px 'Black Han Sans'}.gbx small{font-size:11px;color:var(--mut);font-weight:400}
+.gbx.used{opacity:.35}.gbx.lead{box-shadow:0 0 0 3px var(--gold)}.gbx button{min-height:28px;padding:0 8px}
+button.gbx:not(:disabled):hover{border-color:var(--gold)}
+.obd{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(100%,560px);aspect-ratio:1;margin:0 auto;background:#c99a55;border-radius:8px;padding:6px;gap:0}
+.obd .ok{min-height:0;padding:0;border:none;border-radius:0;background:linear-gradient(#6b4a1f,#6b4a1f) center/1px 100% no-repeat,linear-gradient(#6b4a1f,#6b4a1f) center/100% 1px no-repeat;display:flex;align-items:center;justify-content:center}
+.obd .ok.tri{background-color:color-mix(in srgb,var(--blood) 45%,transparent)}.obd .ok.last{background-color:#fff4}.obd .ok.pk{background-color:#ffd98799}.obd .ok.end::after{content:'';width:30%;height:30%;border-radius:50%;background:#ffd987}
+.st{width:84%;height:84%;border-radius:50%;display:block}.st.s1{background:radial-gradient(circle at 35% 30%,#555,#000)}.st.s2{background:radial-gradient(circle at 35% 30%,#fff,#cfc8bd)}
+.obid{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:10px}.obid b{font:400 26px 'Black Han Sans'}.obid button{min-height:32px;padding:0 12px}
+.cjb{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px;width:min(100%,420px);margin:10px auto}
+.cjc{aspect-ratio:1;min-height:0;padding:0;border-radius:8px;background:var(--pan2);display:flex;align-items:center;justify-content:center}.cjc.h1,.cjc.h2{box-shadow:inset 0 0 0 3px var(--gold)}
+.cjc.tg{background:color-mix(in srgb,var(--gold) 40%,transparent)}.cjc.lt{background:color-mix(in srgb,var(--blood) 16%,transparent)}.cjc.sl{outline:3px solid var(--blood)}
+.cjp{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 22px 'Black Han Sans';border:3px solid}.cjp.s1{background:#f6efe2;color:#a3172c;border-color:#a3172c}.cjp.s2{background:#1d2a44;color:#9fc3ff;border-color:#5a86c9}.cjp.K{font-size:28px;width:88%;height:88%}
+.cjh{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cjk{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:var(--pan2);min-height:0;font-weight:700}.cjk b{font-size:26px}.cjk small{font-size:10px;color:var(--mut);font-weight:400;text-align:center}
+.cjk.on{border-color:var(--gold);opacity:.6}.cjk em{position:absolute;top:4px;right:6px;font:400 18px 'Black Han Sans';font-style:normal;color:var(--blood)}.cjk.big{width:max-content;padding:10px 24px}
+.clb{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;width:min(100%,520px);aspect-ratio:1;margin:0 auto}
+.clc{min-height:0;padding:0;border-radius:4px;background:var(--pan2);display:flex;align-items:center;justify-content:center}.clc.lt{box-shadow:inset 0 0 0 2px var(--gold)}.clc.pd{box-shadow:inset 0 0 0 2px var(--blood)}
+.cld{width:80%;height:80%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 15px 'Black Han Sans';border:1px solid #0004}
+.clp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.clk{min-width:44px;min-height:44px;padding:2px 6px;border-radius:50%;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:400 16px 'Black Han Sans';border:2px solid #0003;line-height:1}.clk small{font:700 10px 'Noto Sans KR'}
+.clk.on{outline:3px solid var(--ink);outline-offset:2px}.clk.ok{opacity:.55}
+.sgh{display:flex;flex-direction:column;gap:5px;margin:10px 0}.sgr{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-width:440px}
+.sgc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--pan2);border:1px solid var(--line);font:400 22px 'Black Han Sans'}
+.sgc.g{background:#2f8a5b;color:#fff;border-color:#2f8a5b}.sgc.y{background:#d6a531;color:#2a1d00;border-color:#d6a531}.sgc.r{background:#a3172c;color:#fff;border-color:#a3172c}
+.sgr.cur .sgc{border-style:dashed}.sgh.small .sgr{max-width:300px}.sgh.small .sgc{font-size:15px}
+.sgk{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-width:440px;margin-top:8px}.sgk button{min-height:44px;padding:0;font:400 20px 'Black Han Sans'}
+.mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:2px}
 .pmemo{display:flex;flex-direction:column;gap:6px}.pmr{display:flex;align-items:center;gap:6px;font-size:14px}.pmr b{width:40px}.pmr i{font-style:normal;font:400 20px 'Black Han Sans';min-width:24px;text-align:center}.pmr button{min-height:30px;width:30px;padding:0}
 .gseat.cur{background:color-mix(in srgb,var(--blood) 14%,transparent)}.gseat.me span{color:var(--gold);font-weight:700}
 /* ---------- 벽바둑Ⅱ ---------- */
@@ -346,28 +393,43 @@ window.DR={games:{},
 <script src="games/bingo.js"></script>
 <script src="games/wallgo.js"></script>
 <script src="games/exile.js"></script>
+<script src="games/day5.js"></script>
+<script src="games/day6.js"></script>
+<script src="games/final.js"></script>
 <script>
 {
 const DOORS=[
  {day:'DAY 1',sub:'첫째 날 — 메인 매치 〈양자택일〉의 미니게임 넷, 그리고 첫 감옥',items:[
-  {id:'cubes',type:'메인 매치 · 미니게임 1',name:'큐브 세기',c:'#e0384f',d:'계단처럼 쌓인 입체의 큐브를 센다. 돌려 볼 수 있고, 틀리면 20초 잠금.',meta:['8인','약 5분','공간 · 스피드'],nw:1},
-  {id:'rect',type:'메인 매치 · 미니게임 2',name:'네모 세기',c:'#e0384f',d:'숫자 판에서 합이 타깃이 되는 네모를 세어 버저를 눌러라. 두 번 맞히면 승리.',meta:['8인','약 10분','계산 · 스피드']},
-  {id:'grass',type:'메인 매치 · 미니게임 3',name:'잔디 깔기',c:'#e0384f',d:'번호가 곧 승점인 잔디 타일을 공원에 깐다. 큰 번호일수록 늦게 놓는다.',meta:['8인','약 10분','퍼즐 · 선택'],nw:1},
-  {id:'poker',type:'메인 매치 · 미니게임 4',name:'기억 포커',c:'#e0384f',d:'20초 동안 외운 16장 가운데 두 장을 골라 공유 카드와 족보를 만든다.',meta:['1:1 × 5','약 8분','기억 · 포커'],nw:1},
+  {id:'cubes',type:'메인 매치 · 미니게임 1',name:'큐브 세기',c:'#e0384f',d:'계단처럼 쌓인 입체의 큐브를 센다. 돌려 볼 수 있고, 틀리면 20초 잠금.',meta:['8인','약 5분','공간 · 스피드']},
+  {id:'rect',type:'미니게임 2 · 5일차 유배지에도 등장',name:'네모 세기',c:'#e0384f',d:'숫자 판에서 합이 타깃이 되는 네모를 세어 버저를 눌러라. 두 번 맞히면 승리.',meta:['8인','약 10분','계산 · 스피드']},
+  {id:'grass',type:'메인 매치 · 미니게임 3',name:'잔디 깔기',c:'#e0384f',d:'번호가 곧 승점인 잔디 타일을 공원에 깐다. 큰 번호일수록 늦게 놓는다.',meta:['8인','약 10분','퍼즐 · 선택']},
+  {id:'poker',type:'메인 매치 · 미니게임 4',name:'기억 포커',c:'#e0384f',d:'20초 동안 외운 16장 가운데 두 장을 골라 공유 카드와 족보를 만든다.',meta:['1:1 × 5','약 8분','기억 · 포커']},
   {id:'heavy13',type:'감옥 매치',name:'무거운 13',c:'#2f8a5b',d:'세 받침대에 바위를 몰래 얹는다. 내 바위로 합이 13을 넘기면 전부 떠안는다.',meta:['3~7인','약 15분','눈치 · 계산']}]},
  {day:'DAY 2',sub:'둘째 날 — 연합이 갈라지기 시작한다',items:[
   {id:'exchange',type:'메인 매치',name:'미스터리 거래소',c:'#e8c262',d:'가려진 규칙 문장을 한 단어씩 추리하며 일곱 종목을 사고판다.',meta:['8인','약 20분','언어추리 · 경제']},
   {id:'roulette',type:'감옥 매치',name:'데빌 룰렛',c:'#7f9aa4',d:'여섯 칸 실린더에 실탄 한 발. 몇 번 당길지는 내가 정한다.',meta:['3~4인','약 3분','확률 · 배짱']}]},
  {day:'DAY 3',sub:'셋째 날 — 숨은 마니또와 저금통',items:[
-  {id:'gem',type:'메인 매치',name:'보석 암시장',c:'#3a8fc4',d:'뒤집힌 카드를 바꿔 구매자가 원하는 보석을 쥔다. 최종 승점은 마니또의 점수와 곱해진다.',meta:['9인','약 10분','추리 · 기억'],nw:1},
-  {id:'piggy',type:'감옥 매치',name:'돼지 저금통',c:'#c9607a',d:'건네받은 저금통 속 동전을 답하고, 틀린 답을 의심하라. 저금통이 돌수록 외울 것이 는다.',meta:['4인','약 10분','기억 · 의심'],nw:1}]},
+  {id:'gem',type:'메인 매치',name:'보석 암시장',c:'#3a8fc4',d:'뒤집힌 카드를 바꿔 구매자가 원하는 보석을 쥔다. 최종 승점은 마니또의 점수와 곱해진다.',meta:['9인','약 10분','추리 · 기억']},
+  {id:'piggy',type:'감옥 매치',name:'돼지 저금통',c:'#c9607a',d:'건네받은 저금통 속 동전을 답하고, 틀린 답을 의심하라. 저금통이 돌수록 외울 것이 는다.',meta:['4인','약 10분','기억 · 의심']}]},
  {day:'DAY 4',sub:'넷째 날 — 게스트의 등장, 땅따먹기',items:[
-  {id:'bingo',type:'메인 매치',name:'경매 빙고',c:'#d6a531',d:'도형에 코인을 몰래 걸어 빙고판을 채운다. 무엇을 땄는지는 끝까지 나도 모른다.',meta:['8인','약 8분','경매 · 심리'],nw:1},
-  {id:'wallgo',type:'감옥 매치',name:'벽바둑Ⅱ',c:'#7b5cc4',d:'말을 움직이고 반드시 벽을 세운다. 갈라진 땅이 가장 넓은 사람이 산다.',meta:['3인 → 1:1','약 10분','전략'],nw:1}]},
+  {id:'bingo',type:'메인 매치',name:'경매 빙고',c:'#d6a531',d:'도형에 코인을 몰래 걸어 빙고판을 채운다. 무엇을 땄는지는 끝까지 나도 모른다.',meta:['8인','약 8분','경매 · 심리']},
+  {id:'wallgo',type:'감옥 매치',name:'벽바둑Ⅱ',c:'#7b5cc4',d:'말을 움직이고 반드시 벽을 세운다. 갈라진 땅이 가장 넓은 사람이 산다.',meta:['3인 → 1:1','약 10분','전략']}]},
+ {day:'DAY 5',sub:'다섯째 날 — 숨긴 단어, 쌓은 탑',items:[
+  {id:'hidden',type:'메인 매치',name:'히든 워드',c:'#5aa2ff',d:'유사도만 보고 상대의 숨은 단어를 맞힌다. 내 단어는 끝까지 숨겨라.',meta:['5인','약 15분','언어추리'],nw:1},
+  {id:'tower',type:'감옥 매치',name:'수식의 탑',c:'#d6a531',d:'블록을 옮겨 목표 수가 되는 탑을 쌓는다. 몇 번 만에 되는지 먼저 불러라.',meta:['3인','약 10분','계산 · 스피드'],nw:1}]},
+ {day:'DAY 6',sub:'여섯째 날 — 준결승, 결승으로 가는 두 장의 표',items:[
+  {id:'hitstay',type:'메인 매치 · 준결승',name:'HIT, STAY',c:'#e07b39',d:'주사위가 정한 한계 숫자에 가장 가깝게. 카드를 더 받을지, 칩을 얼마나 걸지.',meta:['5인','약 15분','베팅 · 확률'],nw:1},
+  {id:'gradation',type:'감옥 매치',name:'그라데이션',c:'#9aa3ab',d:'밝기가 다른 상자 일곱 개에 숫자를 숨긴다. 색만 보고 상대의 숫자를 읽어라.',meta:['3인','약 10분','추론 · 심리'],nw:1}]},
  {day:'유배지',sub:'탈락자 넷이 모이면 한 명이 완전히 떠난다 — 그리고 부활의 길',items:[
-  {id:'fence',type:'3일차 유배지 매치',name:'울타리 치기',c:'#9fb6bf',d:'숫자에 맞춰 점을 이어 하나의 닫힌 울타리를 친다.',meta:['4인','약 5분','논리 퍼즐'],nw:1},
-  {id:'sym',type:'4일차 유배지 매치',name:'대칭 퍼즐',c:'#9fb6bf',d:'조각 셋을 옮기고 돌려 선대칭 도형을 만든다.',meta:['4인','약 4분','공간'],nw:1},
-  {id:'god',type:'부활의 길',name:'신의 시험',c:'#e8c262',d:'1의 자리만 정해진 7×7 마방진. 1시간 안에 풀면 부활, 못 풀면 끝.',meta:['1인','최대 60분','수리'],nw:1}]},
+  {id:'fence',type:'3일차 유배지 매치',name:'울타리 치기',c:'#9fb6bf',d:'숫자에 맞춰 점을 이어 하나의 닫힌 울타리를 친다.',meta:['4인','약 5분','논리 퍼즐']},
+  {id:'sym',type:'4일차 유배지 매치',name:'대칭 퍼즐',c:'#9fb6bf',d:'조각 셋을 옮기고 돌려 선대칭 도형을 만든다.',meta:['4인','약 4분','공간']},
+  {id:'flags',type:'5일차 유배지 매치',name:'만국기',c:'#9fb6bf',d:'1초씩 스쳐 간 국기 10개. 비슷한 국기 25개 속에서 다섯을 찾아라.',meta:['4인','약 3분','기억'],nw:1},
+  {id:'omok',type:'6일차 최후의 대결',name:'포인트 오목',c:'#9fb6bf',d:'세 칸에 점수를 몰래 걸어 돌을 따낸다. 다섯 줄을 먼저 이으면 복귀.',meta:['1:1','약 10분','추상전략 · 심리'],nw:1},
+  {id:'god',type:'부활의 길',name:'신의 시험',c:'#e8c262',d:'1의 자리만 정해진 7×7 마방진. 1시간 안에 풀면 부활, 못 풀면 끝.',meta:['1인','최대 60분','수리']}]},
+ {day:'FINAL',sub:'일곱째 날 — 결승, 3판 2선승',items:[
+  {id:'cardjanggi',type:'결승 1회전',name:'카드 장기',c:'#e8c262',d:'행마 카드 다섯 장의 순서를 몰래 정하고 그대로 움직인다. 큰 말을 잡거나 그 자리에 들어가라.',meta:['1:1','약 10분','추상전략'],nw:1},
+  {id:'colorlink',type:'결승 2회전',name:'컬러 링크',c:'#e8c262',d:'같은 색 말이 모두 이어질 수 있게 놓는다. 불가능해 보이면 선언하라.',meta:['1:1','약 15분','퍼즐 · 심리'],nw:1},
+  {id:'signal',type:'결승 3회전',name:'수식 신호등',c:'#e8c262',d:'초록·노랑·빨강 신호로 상대의 9칸 수식을 먼저 맞혀라.',meta:['1:1','약 10분','수리 · 추리'],nw:1}]},
  {day:'HIDDEN',sub:'생활동 벽 뒤 어딘가',items:[
   {id:'vault',type:'히든 스테이지',name:'악마의 금고',c:'#b0397a',d:'세 자리 비밀번호를 일곱 번 안에. 스트라이크와 볼만이 단서다.',meta:['1인','약 3분','추리']}]}
 ];
@@ -387,7 +449,7 @@ function renderHub(){
   <div class="in"><div class="eyebrow">THE DEVIL'S PLAN 3 · DEAD AGAIN 오마주 팬게임</div>
   <h1>데블스<br><span>게임룸</span></h1>
   <p>한 번 떨어졌던 자들이 다시 판에 앉았다. 피스를 다 잃어도 끝이 아니다. 지면 끝난다 — 오직 게임으로만.</p>
-  <div class="cta"><a class="p" href="#bingo">새 게임: 경매 빙고</a><a class="s" href="#doors">게임 고르기</a></div>
+  <div class="cta"><a class="p" href="#cardjanggi">새 게임: 결승전</a><a class="s" href="#doors">게임 고르기</a></div>
   <div class="stats"><div><b>${ids.length}</b><span>열린 게임동</span></div><div><b>${cleared}/${ids.length}</b><span>클리어한 게임</span></div><div><b>${plays}</b><span>총 플레이</span></div></div></div>
   </section>
   <section class="band" id="doors">
