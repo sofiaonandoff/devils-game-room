@@ -3,44 +3,54 @@
 const rnd=DR.rnd,shuffle=DR.shuffle;
 let root,G;
 const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
-const R=5,C=5,CYCLES=6;
+const R=5,C=5,MAXMOVES=60;
 const CARDS={쥐:[[1,0],[-1,0],[0,1],[0,-1]],원숭이:[[1,1],[1,-1],[-1,1],[-1,-1]],말:[[1,2],[1,-2],[-1,2],[-1,-2],[2,1],[2,-1],[-2,1],[-2,-1]],코끼리:[[2,2],[2,-2],[-2,2],[-2,-2]],기린:[[2,0],[-2,0],[0,2],[0,-2]]};
 const CK=Object.keys(CARDS),ICON={쥐:'🐭',원숭이:'🐵',말:'🐴',코끼리:'🐘',기린:'🦒'},DESC={쥐:'상하좌우 1칸',원숭이:'대각선 1칸',말:'L자 (2+1칸)',코끼리:'대각선 2칸, 뛰어넘음',기린:'상하좌우 2칸, 뛰어넘음'};
 const HOME={1:[R-1,2],2:[0,2]};
 function setup(){const p=[];[[1,R-1],[2,0]].forEach(([s,r])=>{const f=s==1?-1:1;p.push({s,k:'K',r,c:2},{s,k:'P',r,c:0},{s,k:'P',r,c:4},{s,k:'P',r:r+f,c:2})});return p}
-function newMatch(){G={wins:{1:0,2:0},game:0,bot:DR.BOTS[rnd(7)][0],log:[]};newGame()}
-function newGame(){G.game++;G.pcs=setup();G.cycle=0;G.first=G.game%2?1:2;G.res=null;newCycle()}
-function newCycle(){
-  G.cycle++;if(G.cycle>CYCLES){const n=s=>G.pcs.filter(p=>p.s==s).length;return endGame(n(1)>n(2)?1:n(2)>n(1)?2:0,'수가 끝나 남은 말 수로')}
-  G.plan=[];G.botPlan=botPlan();G.idx={1:0,2:0};G.turn=G.first;G.phase='plan';G.sel=null;render();
-}
+const who=s=>s==1?'나':G.bot;
+function newMatch(){G={wins:{1:0,2:0},game:0,bot:DR.BOTS[rnd(7)][0],log:[],first:rnd(2)?1:2};newGame()}
+// 선은 동전으로 정하고 판마다 바꾼다. 선은 카드 5장, 후공은 첫 바퀴만 4장.
+function newGame(){G.game++;if(G.game>1)G.first=3-G.first;G.pcs=setup();G.moves=0;G.res=null;G.last=null;G.q={1:[],2:[]};G.turn=G.first;
+  G.log.unshift({t:`${G.game}국 — ${who(G.first)} 선`,c:'p'});
+  const n2=G.first==2?5:4;G.q[2]=botPlan(n2);G.need=G.first==1?5:4;G.plan=[];G.phase='plan';G.sel=null;render()}
 const pieceAt=(r,c)=>G.pcs.find(p=>p.r==r&&p.c==c);
 function legal(pc,card,pcs=G.pcs){const f=pc.s==1?1:-1;return CARDS[card].map(([dr,dc])=>[pc.r+dr*f,pc.c+dc]).filter(([r,c])=>r>=0&&c>=0&&r<R&&c<C&&!pcs.some(q=>q.r==r&&q.c==c&&q.s==pc.s))}
 function doMove(pcs,pc,[r,c]){const cap=pcs.find(q=>q.r==r&&q.c==c&&q.s!=pc.s);const n=pcs.filter(q=>q!==cap).map(q=>q===pc?{...q,r,c}:q);return {n,cap}}
-function winner(pcs){for(const s of[1,2]){const o=3-s;if(!pcs.some(p=>p.s==o&&p.k=='K'))return s;const [hr,hc]=HOME[o];if(pcs.some(p=>p.s==s&&p.r==hr&&p.c==hc))return s}return 0}
-function evalPos(pcs,s){const w=winner(pcs);if(w)return w==s?1e5:-1e5;const o=3-s,[hr,hc]=HOME[o],[mr,mc]=HOME[s];let v=0;
-  pcs.forEach(p=>{const val=p.k=='K'?0:10;if(p.s==s){v+=val+4-(Math.abs(p.r-hr)+Math.abs(p.c-hc))*.8}else{v-=val+4-(Math.abs(p.r-mr)+Math.abs(p.c-mc))*.8}});
-  // 상대가 다음 카드 중 하나로 이길 수 있으면 위험
-  const left=CK;let danger=0;pcs.filter(p=>p.s==o).forEach(p=>left.forEach(cd=>legal(p,cd,pcs).forEach(t=>{const {n}=doMove(pcs,p,t);if(winner(n)==o)danger++})));
-  return v-danger*6}
-function bestMove(pcs,s,card){let best=null,bs=-1e9;pcs.filter(p=>p.s==s).forEach(p=>legal(p,card,pcs).forEach(t=>{const {n}=doMove(pcs,p,t);const v=evalPos(n,s)+Math.random()*.5;if(v>bs){bs=v;best={p,t}}}));return best}
-function botPlan(){let best=null,bs=-1e9;for(let k=0;k<40;k++){const ord=shuffle(CK.slice());let pcs=G.pcs,v=0;
+// 승리: 상대 큰 말을 잡거나, 내 큰 말이 상대 큰 말의 시작 칸에 들어간다
+function winner(pcs){for(const s of[1,2]){const o=3-s;if(!pcs.some(p=>p.s==o&&p.k=='K'))return s;const [hr,hc]=HOME[o];if(pcs.some(p=>p.s==s&&p.k=='K'&&p.r==hr&&p.c==hc))return s}return 0}
+function evalPos(pcs,s,oppNext){const w=winner(pcs);if(w)return w==s?1e5:-1e5;const o=3-s;let v=0;
+  pcs.forEach(p=>{const [tr,tc]=HOME[3-p.s],ok=pcs.find(q=>q.s!=p.s&&q.k=='K'),d=p.k=='K'?Math.abs(p.r-tr)+Math.abs(p.c-tc):ok?Math.abs(p.r-ok.r)+Math.abs(p.c-ok.c):0;
+    const val=p.k=='K'?6-d*1.4:10-d*.5;v+=p.s==s?val:-val});
+  // 상대가 다음 수로 이길 수 있으면 위험 (공개된 다음 카드는 확실, 나머지는 가능성)
+  pcs.filter(p=>p.s==o).forEach(p=>CK.forEach(cd=>legal(p,cd,pcs).forEach(t=>{if(winner(doMove(pcs,p,t).n)==o)v-=cd===oppNext?400:4})));
+  return v}
+function bestMove(pcs,s,card,oppNext){let best=null,bs=-1e9;pcs.filter(p=>p.s==s).forEach(p=>legal(p,card,pcs).forEach(t=>{const v=evalPos(doMove(pcs,p,t).n,s,oppNext)+Math.random()*.5;if(v>bs){bs=v;best={p,t}}}));return best}
+function botPlan(n){let best=null,bs=-1e9;for(let k=0;k<40;k++){const ord=shuffle(CK.slice()).slice(0,n);let pcs=G.pcs,v=0;
   for(const cd of ord){const m=bestMove(pcs,2,cd);if(m){pcs=doMove(pcs,m.p,m.t).n;if(winner(pcs)==2){v+=1e4;break}}}
   v+=evalPos(pcs,2)+Math.random()*3;if(v>bs){bs=v;best=ord}}return best}
 function step(){
   const w=winner(G.pcs);if(w)return endGame(w);
-  if(G.idx[1]>=5&&G.idx[2]>=5){G.first=3-G.first;return newCycle()}
-  const s=G.turn;if(G.idx[s]>=5){G.turn=3-s;return step()}
-  const card=s==1?G.plan[G.idx[1]]:G.botPlan[G.idx[2]];G.card=card;
-  const any=G.pcs.some(p=>p.s==s&&legal(p,card).length);
-  if(!any){G.log.unshift({t:`${s==1?'나':G.bot}: ${card} — 움직일 수 없어 넘김`});G.idx[s]++;G.turn=3-s;render();return DR.after(step,700)}
+  if(G.moves>=MAXMOVES){const n=s=>G.pcs.filter(p=>p.s==s).length;return endGame(n(1)>n(2)?1:n(2)>n(1)?2:0,`${MAXMOVES}수가 지나 남은 말 수로`)}
+  const s=G.turn,card=G.q[s][0];G.card=card;
+  if(!G.pcs.some(p=>p.s==s&&legal(p,card).length)){G.log.unshift({t:`${who(s)}: ${ICON[card]} ${card} — 움직일 수 없어 넘김`});return after(s)}
   G.phase='move';G.sel=null;render();
-  if(s==2)DR.after(()=>{const m=bestMove(G.pcs,2,card);play(m.p,m.t)},900);
+  if(s==2)DR.after(()=>{const m=bestMove(G.pcs,2,card,G.q[1][0]);play(m.p,m.t)},900);
 }
 function play(pc,t){
   const s=pc.s,{n,cap}=doMove(G.pcs,pc,t);G.pcs=n;G.last={from:[pc.r,pc.c],to:t};
-  G.log.unshift({t:`${s==1?'나':G.bot}: ${ICON[G.card]} ${G.card}${cap?` — ${cap.k=='K'?'큰 말':'작은 말'}을 잡았다`:''}`,c:cap?'b':''});
-  G.idx[s]++;G.turn=3-s;G.sel=null;step();
+  G.log.unshift({t:`${who(s)}: ${ICON[G.card]} ${G.card}${cap?` — ${cap.k=='K'?'큰 말':'작은 말'}을 잡았다`:''}`,c:cap?'b':''});
+  after(s);
+}
+// 카드를 쓴 뒤: 마지막 카드였다면 곧바로 다섯 장을 다시 배열한다 (첫 장은 공개)
+function after(s){
+  G.q[s].shift();G.moves++;G.sel=null;
+  if(winner(G.pcs))return endGame(winner(G.pcs));
+  if(!G.q[s].length){
+    if(s==2){G.q[2]=botPlan(5);G.log.unshift({t:`${G.bot}가 카드 다섯 장을 다시 배열 — 첫 장 ${ICON[G.q[2][0]]} ${G.q[2][0]} 공개`})}
+    else{G.turn=2;G.need=5;G.plan=[];G.phase='plan';return render()}
+  }
+  G.turn=3-s;render();DR.after(step,s==2?500:300);
 }
 function endGame(w,why){
   if(w)G.wins[w]++;G.res={w,why};G.phase='gameEnd';
@@ -48,34 +58,42 @@ function endGame(w,why){
   render();
 }
 function render(){
-  DR.status(G.phase=='end'?'끝':`${G.game}국 · ${G.cycle}바퀴 · 나 ${G.wins[1]} : ${G.wins[2]} ${G.bot}`);
+  DR.status(G.phase=='end'?'끝':`${G.game}국 · ${G.moves}수 · 나 ${G.wins[1]} : ${G.wins[2]} ${G.bot}`);
   const sel=G.sel,targets=sel&&G.phase=='move'&&G.turn==1?legal(sel,G.card):[];const tk=new Set(targets.map(([r,c])=>r*C+c));
   let cells='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const p=pieceAt(r,c),home=[1,2].find(s=>HOME[s][0]==r&&HOME[s][1]==c),lt=G.last&&(G.last.to[0]==r&&G.last.to[1]==c||G.last.from[0]==r&&G.last.from[1]==c);
     cells+=`<button class="cjc ${home?'h'+home:''} ${tk.has(r*C+c)?'tg':''} ${lt?'lt':''} ${sel&&sel===p?'sl':''}" data-rc="${r},${c}" aria-label="${r+1}행 ${c+1}열">${p?`<span class="cjp s${p.s} ${p.k}">${p.k=='K'?'王':'卒'}</span>`:''}</button>`}
   const cardBtn=(cd,extra='')=>`<span class="cjk ${extra}"><b>${ICON[cd]}</b>${cd}<small>${DESC[cd]}</small></span>`;
+  const busy=G.phase=='move'&&G.turn==2,oppNext=G.q[2]&&G.q[2][busy?1:0],backs=Math.max(0,G.q[2].length-(busy?2:1));
+  const info=`<div class="row" style="gap:12px;margin-top:8px"><span class="mut" style="font-size:13px">${G.bot}의 다음 카드 (공개)</span>${oppNext?cardBtn(oppNext):'<span class="mut" style="font-size:13px">마지막 카드 — 쓰고 나면 다시 배열</span>'}<span class="mut" style="font-size:13px">뒷면 ${backs}장</span></div>`;
   let side='';
-  if(G.phase=='plan')side=`<p class="k">${G.cycle}바퀴 · 카드 순서 정하기</p><p class="mut" style="font-size:14px">다섯 장을 쓸 순서대로 누른다. 상대도 몰래 순서를 정했다. ${G.first==1?'이번 바퀴는 내가 먼저.':'이번 바퀴는 상대가 먼저.'}</p>
+  if(G.phase=='plan'){const n=G.need;
+    side=`<p class="k">카드 ${n}장 순서 정하기</p><p class="mut" style="font-size:14px">쓸 순서대로 누른다. <b>첫 장은 앞면</b>으로 놓여 상대가 본다. ${n==4?'후공은 첫 바퀴에 네 장만 쓴다 — 한 장은 이번 바퀴에서 빠진다.':G.moves?'방금 마지막 카드를 썼으니 다섯 장을 다시 배열한다.':''}</p>
     <div class="cjh">${CK.map(cd=>{const i=G.plan.indexOf(cd);return `<button class="cjk ${i>=0?'on':''}" data-cd="${cd}"><b>${ICON[cd]}</b>${cd}<small>${DESC[cd]}</small>${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div>
-    <div class="row" style="margin-top:8px"><button id="cl">다시</button><button class="go" id="gp" ${G.plan.length==5?'':'disabled'}>순서 확정</button></div>`;
+    <div class="row" style="margin-top:8px"><button id="cl">다시</button><button class="go" id="gp" ${G.plan.length==n?'':'disabled'}>순서 확정</button></div>${G.moves?info:''}`}
   else if(G.phase=='move'){const mine=G.turn==1;
-    side=`<p class="k">${mine?'내 차례':G.bot+'의 차례'} · ${G.cycle}바퀴</p>${cardBtn(G.card,'big')}<p class="mut" style="font-size:14px">${mine?(sel?'갈 칸(금색)을 누른다.':'움직일 내 말을 누른다.'):'…'}</p>
-    <p class="mut" style="font-size:13px">내 남은 순서: ${G.plan.slice(G.idx[1]).map(c=>ICON[c]).join(' ')||'-'} · 상대가 쓴 카드: ${G.botPlan.slice(0,G.idx[2]).map(c=>ICON[c]).join(' ')||'-'}</p>`}
-  else if(G.phase=='gameEnd')side=`<div class="ann pop"><small>${G.game}국 결과${G.res.why?' · '+G.res.why:''}</small><b>${G.res.w==1?'승리':G.res.w==2?'패배':'무승부'}</b><small>나 ${G.wins[1]} : ${G.wins[2]} ${G.bot}</small></div><button class="go" id="ng">다음 판</button>`;
+    side=`<p class="k">${mine?'내 차례':G.bot+'의 차례'}</p>${cardBtn(G.card,'big')}<p class="mut" style="font-size:14px">${mine?(sel?'갈 칸(금색)을 누른다.':'움직일 내 말을 누른다. 어떤 말이든 이 카드대로 움직인다.'):'…'}</p>
+    <p class="mut" style="font-size:13px">내 남은 순서: ${G.q[1].map((c,i)=>i==0?`<b>${ICON[c]}</b>`:ICON[c]).join(' ')}</p>${info}`}
+  else if(G.phase=='gameEnd')side=`<div class="ann pop"><small>${G.game}국 결과${G.res.why?' · '+G.res.why:''}</small><b>${G.res.w==1?'승리':G.res.w==2?'패배':'무승부'}</b><small>나 ${G.wins[1]} : ${G.wins[2]} ${G.bot}</small></div><button class="go" id="ng">다음 판 (선 교대)</button>`;
   else if(G.phase=='end')side=`<h2>${G.wins[1]>=2?'카드 장기 승리!':'카드 장기 패배'}</h2><p>나 ${G.wins[1]} : ${G.wins[2]} ${G.bot}</p><button class="go" id="re">다시 하기</button>`;
+  else side=`<p class="mut">…</p>`;
   root.innerHTML=`<div class="grid2"><div class="card"><p class="k">${G.bot} (위) · 나 (아래) — 금테 칸은 큰 말의 시작 칸</p><div class="cjb" style="--c:${C}">${cells}</div></div>
   <div class="stackg"><div class="card pop">${side}</div><div class="card"><p class="k">기록</p><ul class="log">${G.log.slice(0,8).map(l=>`<li class="${l.c||''}">${l.t}</li>`).join('')||'<li class="mut">아직 없다</li>'}</ul></div></div></div>`;
-  root.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const cd=b.dataset.cd;if(!G.plan.includes(cd))G.plan.push(cd);render()});
+  root.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const cd=b.dataset.cd;if(!G.plan.includes(cd)&&G.plan.length<G.need)G.plan.push(cd);render()});
   root.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{if(G.phase!='move'||G.turn!=1)return;const [r,c]=b.dataset.rc.split(',').map(Number);const p=pieceAt(r,c);
     if(p&&p.s==1){G.sel=p;render();return}if(G.sel&&tk.has(r*C+c))play(G.sel,[r,c])});
-  on('cl',()=>{G.plan=[];render()});on('gp',()=>{G.phase='go';step()});on('ng',newGame);on('re',newMatch);
+  on('cl',()=>{G.plan=[];render()});
+  on('gp',()=>{G.q[1]=G.plan.slice();G.phase='go';if(G.moves){G.log.unshift({t:`나: 카드 다섯 장을 다시 배열 — 첫 장 ${ICON[G.q[1][0]]} ${G.q[1][0]} 공개`});G.turn=2}else G.turn=G.first;render();DR.after(step,300)});
+  on('ng',newGame);on('re',newMatch);
 }
 function intro(){
   DR.status('준비');
   root.innerHTML=`<div class="card"><p class="k">7일차 결승 1회전</p><h2>카드 장기</h2>
-  <div class="rule"><ol><li>각자 <b>큰 말</b> 1개와 <b>작은 말</b> 3개, 행마 카드 5장(쥐·원숭이·말·코끼리·기린)을 가진다.</li>
-  <li>다섯 장을 쓸 순서를 몰래 정한 뒤, 번갈아 한 장씩 공개하고 그 카드대로 내 말 하나를 움직인다. 상대 말이 있는 칸에 가면 잡는다.</li>
-  <li>다섯 장을 다 쓰면 다시 순서를 정한다. 상대 <b>큰 말을 잡거나</b>, 상대 큰 말의 <b>시작 칸에 들어가면</b> 승리. 3판 2선승.</li></ol></div>
-  <p class="mut" style="font-size:14px">1:1 (나 vs 봇). 방송에서 판 크기와 카드별 행마가 자세히 공개되지 않아, 5×5 판과 카드 설명은 직접 정했다: ${CK.map(c=>`${ICON[c]} ${c} = ${DESC[c]}`).join(' · ')}.</p><button class="go" id="go">시작</button></div>`;on('go',newMatch);
+  <div class="rule"><ol><li>각자 <b>큰 말</b> 1개, <b>작은 말</b> 3개, 행마 카드 5장(쥐·원숭이·말·코끼리·기린)을 가진다. 말에는 정해진 행마가 없다 — 어떤 말이든 지금 낸 카드대로 움직인다.</li>
+  <li>동전으로 선을 정한다. 선은 다섯 장, 후공은 첫 바퀴에 <b>네 장</b>만 몰래 순서를 정해 뒷면으로 놓는다. 둘 다 첫 장을 공개하고 시작한다.</li>
+  <li>선부터 번갈아 공개된 카드대로 내 말 하나를 움직이고, 움직인 뒤 다음 카드를 뒤집는다. 즉 상대의 다음 카드는 늘 보인다. 상대 말이 있는 칸에 가면 잡는다. 움직일 수 없으면 차례를 넘긴다.</li>
+  <li>마지막 카드를 쓰면 곧바로 다섯 장을 다시 배열하고 첫 장을 공개한다. 후공이 먼저 다시 배열하니, 선은 그 카드를 보고 마지막 카드를 쓴다.</li>
+  <li>상대 <b>큰 말을 잡거나</b>, 내 <b>큰 말이</b> 상대 큰 말의 시작 칸에 들어가면 승리. 3판 2선승, 판마다 선이 바뀐다.</li></ol></div>
+  <p class="mut" style="font-size:14px">1:1 (나 vs 봇). 판 크기·말 배치·카드별 행마는 방송 텍스트로 공개되지 않아 직접 정했다 (5×5 판): ${CK.map(c=>`${ICON[c]} ${c} = ${DESC[c]}`).join(' · ')}. 수당 90초 제한은 뺐다.</p><button class="go" id="go">시작</button></div>`;on('go',newMatch);
 }
 DR.games.cardjanggi={title:'카드 장기',start(r){root=r;intro()}};
 }
