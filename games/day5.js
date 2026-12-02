@@ -251,9 +251,54 @@ const RAW={
 '돈':'현금 95,지폐 96,동전 90,금액 88,월급 84,부자 80,은행 82,지갑 78,가격 76,용돈 86,저축 74,카드 66,세금 70,빚 72,복권 64,금 60',
 '꿈':'잠 82,악몽 94,몽상 96,희망 76,목표 72,밤 60,베개 58,해몽 92,환상 84,소원 78,현실 66,잠꼬대 74,침대 55,미래 62,별 45,구름 40'
 };
+const EXTRA={
+'바다':'바닷가 90,해수욕장 84,해안 91,어부 62,해녀 70,물고기 64,오징어 55,요트 60,서핑 66,항구 72,해초 62,잠수 63,바다낚시 85,동해 88,서해 87,남해 87,해산물 70,짠물 82,바캉스 58,파라솔 50',
+'학교':'초등학교 94,중학교 94,고등학교 94,대학교 86,선생 90,교장 82,반장 72,담임 84,책상 62,연필 50,교과서 80,수학 56,체육 58,소풍 60,수학여행 72,학원 70,등교 85,하교 84,입시 62,동창 66',
+'커피':'아메리카노 95,카푸치노 93,모카 85,스타벅스 82,에스프레소머신 88,드립 80,콜드브루 90,시럽 55,각성 60,디카페인 88,차 62,홍차 60,커피숍 96,커피콩 97,로스팅 82,컵 50,텀블러 58,얼음 42,피곤 45,회의 30',
+'겨울':'영하 84,패딩 80,털모자 72,핫팩 74,동지 82,설날 66,썰매 74,눈싸움 78,빙판 74,겨울잠 80,군고구마 68,붕어빵 66,호빵 64,난방 70,보일러 64,함박눈 86,북풍 70,겨울방학 90,1월 70,12월 72',
+'병원':'치과 84,약국 78,의료 90,건강검진 82,링거 80,엑스레이 76,처방 82,병실 92,외과 84,내과 86,소아과 82,청진기 80,흰가운 72,아픔 60,치료 88,병 82,질병 80,진단 86,백신 66,휠체어 66',
+'기차':'KTX 92,새마을호 92,무궁화호 92,역 90,역무원 80,철길 92,객차 88,침대칸 80,기적 66,증기기관차 92,기찻길 96,레일 88,시간표 60,환승 58,매표소 70,출발 50,도착 50,대합실 74,전철 86,고속철도 94',
+'사랑':'좋아함 88,러브 96,커플 86,데이트 82,스킨십 70,포옹 76,심장 62,설레다 84,연애편지 80,첫사랑 92,사랑니 40,로맨스 90,그리움 70,눈물 52,행복 60,마음 64,사랑해 97,썸 78,애인 90,남자친구 82',
+'도서관':'책방 80,서점 76,도서 92,독서실 82,반납 86,연체 78,책꽂이 82,백과사전 72,소설 66,문학 64,조용히 70,자료실 86,공공도서관 97,북카페 74,대여 80,열람 92,독서대 72,책갈피 66,고문서 58,사서함 30',
+'축구':'손흥민 82,메시 80,호날두 80,프리미어리그 84,K리그 86,골키퍼 92,수비수 86,공격수 86,페널티킥 90,오프사이드 88,코너킥 88,헤딩 82,축구화 94,골대 92,축구공 97,킥오프 85,하프타임 80,옐로카드 84,레드카드 84,응원가 60',
+'피아노':'쇼팽 84,베토벤 80,모차르트 76,클래식 78,독주회 82,피아노학원 92,체르니 86,바이엘 84,소나타 82,음표 76,오선지 74,메트로놈 76,키보드 74,전자피아노 95,업라이트 86,연습 60,반주 80,음계 74,화음 72,조율사 82',
+'비행기':'비행 92,이륙 92,착륙 92,기장 88,스튜어디스 86,기내식 88,탑승권 88,비즈니스석 80,이코노미 80,면세점 70,제트기 94,헬리콥터 72,전투기 82,항공사 90,비행장 92,낙하산 60,난기류 78,시차 60,해외여행 72,날다 76',
+'고양이':'냥이 97,길고양이 94,캣타워 88,츄르 84,모래 54,꾹꾹이 82,그루밍 80,페르시안 82,러시안블루 82,코숏 86,고양잇과 92,사자 60,야옹 92,냥냥 90,캣닢 84,발바닥 66,젤리 58,꼬리 62,눈동자 50,낮잠 48',
+'생일':'생신 96,생일케이크 97,생일선물 95,생일상 94,축하해 86,케이크 90,고깔모자 72,폭죽 62,초대 60,나이테 30,탄생 90,생년월일 88,띠 50,별자리 52,서프라이즈 70,편지 52,꽃다발 58,미역 66,잔치 76,돌 64',
+'감옥':'형무소 96,구치소 94,유치장 90,철창 90,죄 80,도둑 72,살인 66,복역 90,출소 88,면회 84,죄수복 92,독방 88,수감자 95,범인 74,징역 92,빠삐용 66,알카트라즈 80,쇼생크 76,간수장 80,교도관 92',
+'시계':'초 82,시침 95,분침 95,롤렉스 80,스마트워치 90,전자시계 96,괘종시계 95,뻐꾸기시계 92,알람시계 97,째깍 84,똑딱 84,자정 66,정오 66,몇시 80,시각 90,크로노그래프 82,시계탑 90,시계방 92,태엽 82,모래 40',
+'우산':'우비옷 84,비옷 88,빗물 80,장마철 86,우산살 96,비닐우산 97,우산꼭지 92,장대비 80,가랑비 78,여우비 76,햇빛가리개 80,쓰다 54,펼치다 60,접다 58,분실물 50,현관 40,편의점 42,비구름 66,호우 74,습기 52',
+'거울':'유리창 64,반사경 94,전신거울 97,화장 78,메이크업 74,립스틱 60,얼굴 74,외모 72,빗 54,이발소 60,요술거울 92,마법거울 92,나르시스 76,렌즈 66,망원경 50,잠망경 70,비침 88,투명 60,은박 52,깨진거울 92',
+'사과':'애플 92,과일가게 70,사과즙 95,사과잼 94,풋사과 96,청사과 96,홍옥 90,능금 92,부사 92,아오리 90,배나무 66,복숭아 66,포도 62,귤 64,껍질 60,깎다 62,백설공주 60,독사과 90,사과파이 95,미안해 40',
+'경찰':'파출소 92,지구대 90,경찰차 96,경찰청 94,형사반장 92,112 86,수사관 90,검사 66,법 64,범죄 76,체포 86,총 66,경찰봉 92,교통경찰 95,순경 96,경위 88,경감 86,치안 84,탐정 70,도둑잡기 72',
+'영화':'개봉 88,흥행 82,넷플릭스 76,관람 86,필름 84,촬영 80,각본 82,영화제 92,칸 70,오스카 84,아카데미 82,할리우드 86,블록버스터 88,애니메이션 72,스릴러 74,코미디 70,로맨스 52,3D 66,팝콘통 74,엔딩크레딧 90',
+'김치':'김칫국 94,김치찌개 95,김치볶음밥 93,배추김치 97,열무김치 95,동치미 90,오이소박이 92,갓김치 95,파김치 95,묵은지 94,겉절이 92,김치냉장고 92,양념 74,소금 60,생강 62,한식 78,반찬통 66,쿰쿰 50,새우젓 76,김장철 94',
+'컴퓨터':'PC 96,윈도우 82,맥북 84,CPU 86,메모리 78,하드디스크 82,그래픽카드 80,본체 90,랩톱 92,소프트웨어 84,하드웨어 86,운영체제 82,바이러스 66,해킹 62,엑셀 60,타자 66,클릭 64,인공지능 64,서버 78,전산 88',
+'결혼':'예식장 92,결혼반지 96,웨딩드레스 94,부케 88,주례 88,신혼여행 92,신혼부부 94,약혼 90,프러포즈 86,맞선 74,중매 76,배우자 90,남편 82,아내 82,시댁 76,처가 76,예물 84,축의금 86,폐백 86,턱시도 82',
+'우주':'은하수 92,성운 88,소행성 86,혜성 86,유성 82,토성 80,화성 82,목성 80,명왕성 78,나사 86,우주정거장 95,인공위성 88,무중력 88,빅뱅 86,광년 88,망원경 72,외계 84,에일리언 70,스타워즈 66,별자리 74',
+'돈':'원 74,달러 86,엔화 80,수표 86,통장 82,적금 80,예금 82,재산 86,부 72,가난 70,재벌 74,투자 76,주식 74,이자 78,대출 78,환율 76,경제 74,잔돈 92,계산 62,월급날 80',
+'꿈':'꿈속 97,길몽 94,흉몽 94,돼지꿈 90,태몽 92,몽유병 84,수면 74,렘수면 88,예지몽 94,백일몽 92,자각몽 95,잠자리 60,꿈나라 96,장래희망 82,야망 76,이상 70,비전 74,드림 92,무지개 50,동화 52'
+};
+for(const [w,l] of Object.entries(EXTRA)){const have=new Set(RAW[w].split(',').map(x=>x.trim().split(' ')[0]));RAW[w]+=','+l.split(',').filter(x=>!have.has(x.trim().split(' ')[0])).join(',')}
 const DATA={};for(const [w,s] of Object.entries(RAW))DATA[w]=s.split(',').map(x=>{const [h,v]=x.trim().split(' ');return {h,v:+v}});
 const WORDS=Object.keys(DATA);
 const norm=s=>(s||'').replace(/\s+/g,'').trim();
+// 내가 직접 낸 힌트의 유사도. 목록에 있으면 그 값, 없으면 단어끼리의 연결과 글자로 추정한다.
+const REV={};for(const [w,l] of Object.entries(DATA))l.forEach(x=>(REV[x.h]=REV[x.h]||[]).push({H:w,v:x.v}));
+const link=(a,b)=>{if(a==b)return 100;const x=DATA[a]&&DATA[a].find(e=>e.h==b)||DATA[b]&&DATA[b].find(e=>e.h==a);return x?x.v:0};
+function hash(t){let h=7;for(const ch of t)h=(h*31+ch.charCodeAt(0))%9973;return h}
+function sim(W,h){
+  const d=DATA[W].find(x=>x.h==h);if(d)return {h,v:d.v};
+  let v=0;
+  if(DATA[h])v=Math.max(v,Math.round(link(W,h)*.95));
+  (REV[h]||[]).forEach(({H,v:a})=>{const b=link(W,H);if(b)v=Math.max(v,Math.round(a*b/100*.92))});
+  DATA[W].forEach(x=>{(REV[h]||[]).forEach(({H,v:a})=>{if(H!==W&&DATA[H].some(e=>e.h==x.h))v=Math.max(v,Math.round(Math.min(a,x.v)*.6))})});
+  DATA[W].forEach(x=>{if(h.length>=2&&x.h.length>=2&&(x.h.includes(h)||h.includes(x.h)))v=Math.max(v,Math.round(x.v*.85))});
+  if(h.includes(W))v=Math.max(v,88);else if(W.includes(h))v=Math.max(v,78);
+  else{const sh=[...new Set(h)].filter(c=>W.includes(c)).length;if(sh)v=Math.max(v,Math.round(38+30*sh/W.length))}
+  if(!v)v=8+hash(W+h)%25;
+  return {h,v:Math.min(94,v),est:1};
+}
 function newGame(){
   const ps=[{name:'나',you:1}].concat(shuffle(DR.BOTS.slice()).slice(0,4).map(b=>({name:b[0],skill:.45+Math.random()*.4})));
   ps.forEach((p,i)=>{p.id=i;p.score=0});
@@ -274,7 +319,10 @@ function startStage(){
   if(!G.q.you)botHints();
 }
 function addHint(h){
-  const d=DATA[G.q.word].find(x=>x.h==h);if(!d||G.used.has(h))return;G.used.add(h);G.hints.push(d);
+  h=norm(h);if(!h||G.used.has(h))return;
+  if(h==G.q.word){G.err='히든 워드 자체는 힌트로 낼 수 없다.';return render()}
+  if(!/^[가-힣a-zA-Z0-9]{1,12}$/.test(h)){G.err='띄어쓰기 없이 한 단어로.';return render()}
+  G.err=null;const d=sim(G.q.word,h);G.used.add(h);G.hints.push(d);
   if(d.v>=95){G.log.unshift({t:`${G.q.name}의 힌트 '${h}' ${d.v}% — 95% 이상, 힌트 종료`,c:'b'});return endHints()}
   if(G.hints.length>=10)return endHints();render();
 }
@@ -309,14 +357,16 @@ function finish(){
 function render(){
   DR.status(G.phase=='end'?'끝':`${G.round}라운드${G.round==2?' (점수 2배)':''}`);
   let main='';const q=G.q;
-  const clueList=()=>`<div class="hwl">${G.hints.map(h=>`<span class="hwc ${h.v>=95?'hi':''}"><b>${h.h}</b><i>${h.v}%</i></span>`).join('')}${G.forced?`<span class="hwc fo"><b>${G.forced.h}</b><i>${G.forced.v}%</i><small>강제 공개</small></span>`:''}</div>`;
+  const clueList=()=>`<div class="hwl">${G.hints.map(h=>`<span class="hwc ${h.v>=95?'hi':''}"><b>${h.h}</b><i>${h.v}%</i>${h.est?'<small>추정</small>':''}</span>`).join('')}${G.forced?`<span class="hwc fo"><b>${G.forced.h}</b><i>${G.forced.v}%</i><small>강제 공개</small></span>`:''}</div>`;
   if(G.phase=='choose'){const m=me(),c=m.env.filter(w=>w!==m.w1);
     main=`<p class="k">${G.round}라운드 · 히든 워드 정하기</p><h3 style="font-size:24px">내 봉투 속 단어 가운데 하나를 숨긴다</h3><div class="row">${c.map(w=>`<button class="go" data-w="${w}">${w}</button>`).join('')}</div>${m.w1?`<p class="mut">1라운드에 쓴 '${m.w1}'은 다시 쓸 수 없다.</p>`:''}`}
   else if(G.phase=='hint'){
-    if(q.you){const left=DATA[q.word].filter(x=>!G.used.has(x.h));const menu=G.menu&&G.menu.w==q.word+G.stage?G.menu.l:(G.menu={w:q.word+G.stage,l:shuffle(left.map(x=>x.h)).slice(0,14)}).l;
+    if(q.you){const left=DATA[q.word].filter(x=>!G.used.has(x.h));const menu=G.menu&&G.menu.w==q.word+G.stage?G.menu.l:(G.menu={w:q.word+G.stage,l:shuffle(left.map(x=>x.h)).slice(0,6)}).l;
       main=`<p class="k">내가 출제자 · ${G.stage}차 힌트 · 내 히든 워드 <b style="color:var(--gold)">${q.word}</b></p>${clueList()}
-      <p class="mut" style="font-size:14px">힌트를 고르면 유사도가 모두에게 공개된다. 95% 이상이 나오면 바로 끝. 3개 이상 낸 뒤 멈출 수 있고, 멈추면 90%대 단어 하나가 강제로 공개된다.</p>
-      <div class="row">${menu.filter(h=>!G.used.has(h)).map(h=>`<button data-h="${h}">${h}</button>`).join('')}</div>
+      <form id="hf" class="row"><input id="hv" autocomplete="off" placeholder="관련 키워드" maxlength="12" style="width:200px;font-size:20px" aria-label="힌트 단어"><button class="go">힌트 내기</button></form>
+      ${G.err?`<p class="warn" style="font-size:13px">${G.err}</p>`:''}
+      <p class="mut" style="font-size:14px">떠오르는 단어를 직접 입력한다. 유사도가 모두에게 공개되고, 95% 이상이 나오면 바로 끝. 3개 이상 낸 뒤 멈출 수 있고, 멈추면 90%대 단어 하나가 강제로 공개된다.</p>
+      <details class="mut" style="font-size:13px"><summary>막히면 참고 단어</summary><div class="row" style="margin-top:6px">${menu.filter(h=>!G.used.has(h)).map(h=>`<button data-h="${h}">${h}</button>`).join('')}</div></details>
       <button class="go" id="stop" ${G.hints.length>=3?'':'disabled'} style="margin-top:10px">힌트 그만 (${G.hints.length}/10)</button>`}
     else main=`<p class="k">${q.name}의 ${G.stage}차 힌트</p>${clueList()}<p class="mut">힌트가 나오는 중…</p>`}
   else if(G.phase=='guess'){
@@ -333,6 +383,7 @@ function render(){
   root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{me().word=b.dataset.w;startTurn()});
   root.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>addHint(b.dataset.h));
   on('stop',endHints);on('re',newGame);
+  const hf=$('#hf');if(hf){hf.onsubmit=e=>{e.preventDefault();addHint($('#hv').value)};$('#hv').focus()}
   const gf=$('#gf');if(gf){gf.onsubmit=e=>{e.preventDefault();resolve($('#gv').value)};$('#gv').focus()}
 }
 function intro(){
@@ -343,7 +394,7 @@ function intro(){
   <li>유사도 95% 이상인 힌트가 나오면 힌트는 그 즉시 끝. 95%가 끝내 나오지 않으면 유사도 90%대 단어 하나가 강제로 공개된다.</li>
   <li>나머지는 히든 워드를 맞힐 기회를 한 번 얻는다. 맞힌 사람 모두 +1. 아무도 못 맞히면 출제자가 1차 +1, 2차 +2, 3차 +3을 얻고 다음 힌트로 넘어간다 (최대 3차).</li>
   <li>2라운드는 모든 점수 2배. 최종 최하위는 탈락.</li></ol></div>
-  <p class="mut" style="font-size:14px">5인전 (나 + 봇 4명). 방송은 AI가 유사도를 계산했지만, 여기서는 단어 ${WORDS.length}개마다 힌트 후보와 유사도를 직접 정해 두었다. 그래서 내가 출제할 때는 정해진 후보 가운데서 힌트를 고른다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
+  <p class="mut" style="font-size:14px">5인전 (나 + 봇 4명). 방송은 AI가 유사도를 계산했지만, 여기서는 단어 ${WORDS.length}개마다 힌트 후보와 유사도를 직접 정해 두었다. 내가 출제할 때는 힌트를 직접 입력한다. 목록에 없는 단어는 단어 사이의 연결과 글자로 유사도를 추정한다 (추정 표시).</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
 }
 DR.games.hidden={title:'히든 워드',start(r){root=r;intro()}};
 }
