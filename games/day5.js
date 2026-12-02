@@ -5,26 +5,30 @@ let root,G;
 const $=s=>root.querySelector(s);
 const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
 const GOAL=7,THINK=60,EXTRA=12,BUILD=60;
-// 블록: 숫자 블록 {t:'n',v} / 기호 블록 {t:'o',op,v}
+// 양면 블록: 앞면은 숫자, 뒷면은 기호+숫자. 탑에는 블록마다 한쪽 면만 보인다.
+// 탑 칸의 값 = id*2 + 면 (0: 숫자 면, 1: 기호 면)
 function makeBlocks(){
-  const nums=shuffle([2,3,4,5,6,7,8,9]).slice(0,3).map(v=>({t:'n',v}));
-  const ops=[['+',2+rnd(5)],['+',2+rnd(6)],['−',1+rnd(4)],['−',2+rnd(5)],['×',2],['×',3]].map(([op,v])=>({t:'o',op,v}));
-  const all=shuffle(nums.concat(ops));all.forEach((b,i)=>b.id=i);
-  const st=[[],[],[]];all.forEach((b,i)=>st[i<3?i:rnd(3)].push(b.id));
+  const ops=shuffle([['+',2+rnd(5)],['+',2+rnd(6)],['+',1+rnd(4)],['−',1+rnd(4)],['−',2+rnd(5)],['−',1+rnd(3)],['×',2],['×',3],['×',2]]);
+  const nums=shuffle([1,2,3,4,5,6,7,8,9]);
+  const all=nums.map((n,i)=>({id:i,n,op:ops[i][0],v:ops[i][1]}));
+  const st=[[],[],[]];shuffle(all.slice()).forEach((b,i)=>st[i<3?i:rnd(3)].push(b.id*2+(Math.random()<.65?1:0)));
   return {blocks:all,st};
 }
-const lab=b=>b.t=='n'?String(b.v):b.op+b.v;
+const blk=c=>G.blocks[c>>1],face=c=>c&1;
+const lab=c=>{const b=blk(c);return face(c)?b.op+b.v:String(b.n)};
+const back=c=>{const b=blk(c);return face(c)?String(b.n):b.op+b.v};
 const key=st=>st.map(s=>s.join(',')).join('|');
-// 탑 하나의 값: 맨 위는 숫자, 나머지는 기호. 위에서 아래로 읽고 ×가 먼저.
+// 탑 하나의 값: 맨 위는 숫자 면, 나머지는 기호 면. 위에서 아래로 읽고 ×가 먼저.
 function towerVal(s){
-  if(!s.length)return null;const seq=s.slice().reverse().map(i=>G.blocks[i]);
-  if(seq[0].t!='n'||seq.slice(1).some(b=>b.t!='o'))return null;
-  const terms=[];let cur=seq[0].v,sign=1;
-  for(const b of seq.slice(1)){if(b.op=='×')cur*=b.v;else{terms.push(sign*cur);sign=b.op=='+'?1:-1;cur=b.v}}
+  if(!s.length)return null;const seq=s.slice().reverse();
+  if(face(seq[0])!==0||seq.slice(1).some(c=>face(c)!==1))return null;
+  const terms=[];let cur=blk(seq[0]).n,sign=1;
+  for(const c of seq.slice(1)){const b=blk(c);if(b.op=='×')cur*=b.v;else{terms.push(sign*cur);sign=b.op=='+'?1:-1;cur=b.v}}
   terms.push(sign*cur);return terms.reduce((a,b)=>a+b,0);
 }
-function moves(st){const r=[];st.forEach((s,i)=>{for(let k=1;k<=s.length;k++)for(let j=0;j<3;j++)if(j!=i)r.push([i,k,j])});return r}
-function apply(st,[i,k,j]){const n=st.map(s=>s.slice());const part=n[i].splice(n[i].length-k,k);n[j]=n[j].concat(part);return n}
+// 이동: 위에서 k개를 집어 다른 탑에 그대로 또는 뒤집어 놓기, 또는 제자리에서 뒤집기 (모두 1회)
+function moves(st){const r=[];st.forEach((s,i)=>{for(let k=1;k<=s.length;k++){r.push([i,k,i,1]);for(let j=0;j<3;j++)if(j!=i){r.push([i,k,j,0]);r.push([i,k,j,1])}}});return r}
+function apply(st,[i,k,j,f]){const n=st.map(s=>s.slice());let part=n[i].splice(n[i].length-k,k);if(f)part=part.reverse().map(c=>c^1);n[j]=n[j].concat(part);return n}
 const done=(st,H,T)=>st.some(s=>s.length==H&&towerVal(s)===T);
 // 지금 상태에서 깊이 3까지 둘러보고 (층수,목표) → 최소 이동 수
 function survey(st){
@@ -86,8 +90,9 @@ function challenge(){
   G.phase='botbuild';render();
   const path=c.n>=G.min?solve(G.st,G.H,G.T,c.n):null;
   if(!path){DR.after(()=>result(false),2200);return}
-  let k=0;const step=()=>{if(k>=path.length)return result(true);G.st=apply(G.st,path[k]);G.flash=path[k][2];k++;render();DR.after(step,900)};DR.after(step,900);
+  let k=0;const step=()=>{if(k>=path.length)return result(true);G.st=apply(G.st,path[k]);G.flash=path[k][2];G.mvlog=mvText(path[k]);k++;render();DR.after(step,900)};DR.after(step,900);
 }
+function mvText([i,k,j,f]){return `${'ABC'[i]} 위 ${k}개 ${i==j?'제자리에서 뒤집기':(f?'뒤집어서 ':'')+'→ '+'ABC'[j]}`}
 function result(ok){
   const c=G.chal,p=P(c.id),pt=c.first?1:2;p.score+=ok?pt:-pt;if(!ok)G.st=G.base;
   G.log.unshift({t:`${G.round}R 목표 ${G.T} (${G.H}층): ${p.name} ${c.n}번 선언 → ${ok?'성공':'실패'} ${ok?'+':'−'}${pt}`,c:ok?'p':'b'});
@@ -100,16 +105,17 @@ function finish(){
 function render(){
   DR.status(G.phase=='end'?'끝':`${G.round}라운드 · ${GOAL}점 먼저`);
   const can=G.phase=='build';
-  const stacks=G.st.map((s,i)=>`<div class="twc ${G.flash===i?'fl':''} ${can&&G.sel?'tgt':''}" data-st="${i}"><div class="tws">${s.map((id,k)=>{const b=G.blocks[id],sel=G.sel&&G.sel.i==i&&k>=G.sel.k;
-    return `<button class="twb ${b.t} ${sel?'sel':''}" data-b="${i},${k}" ${can?'':'tabindex="-1"'}>${lab(b)}</button>`}).join('')}</div><small>${'ABC'[i]} · ${s.length}층${towerVal(s)!=null?` = ${towerVal(s)}`:''}</small></div>`).join('');
+  const stacks=G.st.map((s,i)=>`<div class="twc ${G.flash===i?'fl':''} ${can&&G.sel&&G.sel.i!=i?'tgt':''}" data-st="${i}"><div class="tws">${s.map((c,k)=>{const sel=G.sel&&G.sel.i==i&&k>=G.sel.k;
+    return `<button class="twb ${face(c)?'o':'n'} ${sel?'sel':''}" data-b="${i},${k}" ${can?'':'tabindex="-1"'} aria-label="${lab(c)}, 뒷면 ${back(c)}">${lab(c)}<small class="twk">${back(c)}</small></button>`}).join('')}</div><small>${'ABC'[i]} · ${s.length}층${towerVal(s)!=null?` = ${towerVal(s)}`:''}</small></div>`).join('');
   G.flash=null;
   let ctl='';
   if(G.phase=='think'||G.phase=='extra'){const mine=G.decl.find(d=>d.id==0),lo=G.decl.length?lowest():null;
     ctl=`${lo?`<p>${G.decl.map(d=>`<b>${P(d.id).name}</b> ${d.n}번${d.first?' (최초)':''}`).join(' · ')}</p>`:''}
     <p class="mut" style="font-size:14px">${G.phase=='think'?'몇 번 옮기면 만들 수 있을까? 버저를 누르고 이동 횟수를 선언하라.':`추가 선언 시간. 더 적은 횟수를 부르면 성공 +2 / 실패 −2.`}</p>
     ${mine?'<p class="mut">선언 완료</p>':`<div class="row">${[1,2,3,4,5].map(n=>`<button class="${G.phase=='think'?'go':''}" data-d="${n}">${n}번</button>`).join('')}</div>`}<p>남은 시간 <b id="tc">${G.phase=='think'?THINK:EXTRA}</b>초</p>`}
-  else if(G.phase=='build')ctl=`<p><b>${G.chal.n}번 안에</b> 목표를 만든다. 옮긴 횟수 <b>${G.used}</b> / ${G.chal.n}</p><p class="mut" style="font-size:14px">블록을 누르면 그 위 블록까지 함께 집힌다. 그다음 옮길 탑을 누른다.</p><div class="row"><button id="rs">처음 상태로</button><button id="gv">포기</button><span>남은 <b id="tc">${BUILD}</b>초</span></div>`;
-  else if(G.phase=='botbuild')ctl=`<p><b>${P(G.chal.id).name}</b>가 ${G.chal.n}번 안에 도전 중…</p>`;
+  else if(G.phase=='build')ctl=`<p><b>${G.chal.n}번 안에</b> 목표를 만든다. 옮긴 횟수 <b>${G.used}</b> / ${G.chal.n}</p><p class="mut" style="font-size:14px">블록을 누르면 그 위 블록까지 함께 집힌다. 그다음 옮길 탑을 누른다. 뒤집으면 순서가 거꾸로 되고 블록마다 반대 면이 보인다.</p>
+  ${G.sel?`<div class="row"><button class="${G.flipMode?'go':''}" id="fm" aria-pressed="${!!G.flipMode}">${G.flipMode?'뒤집어서 옮기기 켜짐':'뒤집어서 옮기기'}</button><button id="fp">제자리에서 뒤집기</button></div>`:''}<div class="row"><button id="rs">처음 상태로</button><button id="gv">포기</button><span>남은 <b id="tc">${BUILD}</b>초</span></div>`;
+  else if(G.phase=='botbuild')ctl=`<p><b>${P(G.chal.id).name}</b>가 ${G.chal.n}번 안에 도전 중…</p>${G.mvlog?`<p class="mut">${G.mvlog}</p>`:''}`;
   else if(G.phase=='res')ctl=`<div class="ann pop"><small>${P(G.chal.id).name}의 도전</small><b>${G.ok?'성공':'실패'}</b></div>`;
   else if(G.phase=='end'){const r=G.ps.slice().sort((a,b)=>b.score-a.score);ctl=`<h2>${r.at(-1).you?'최하위 — 탈락':r[0].you?'1위로 생존':'생존'}</h2><table>${r.map((p,i)=>`<tr class="${i==r.length-1?'lose':p.you?'me':''}"><td>${i+1}</td><td>${p.name}</td><td class="n">${p.score}점</td></tr>`).join('')}</table><button class="go" id="re">다시 하기</button>`}
   root.innerHTML=`<div class="grid2"><div class="card"><div class="row sp"><p class="k">${G.round}라운드</p>${G.phase!='end'?`<div class="twg"><span>목표</span><b>${G.T}</b><span>${G.H}층</span></div>`:''}</div>
@@ -118,22 +124,23 @@ function render(){
   <div class="card"><p class="k">기록</p><ul class="log">${G.log.slice(0,8).map(l=>`<li class="${l.c||''}">${l.t}</li>`).join('')||'<li class="mut">아직 없다</li>'}</ul></div></div></div>`;
   root.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>declare(0,+b.dataset.d));
   root.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{if(!can)return;e.stopPropagation();const [i,k]=b.dataset.b.split(',').map(Number);
-    if(G.sel&&G.sel.i!=i){move(G.sel.i,G.st[G.sel.i].length-G.sel.k,i);return}G.sel=G.sel&&G.sel.i==i&&G.sel.k==k?null:{i,k};render()});
-  root.querySelectorAll('[data-st]').forEach(c=>c.onclick=()=>{if(!can||!G.sel)return;const j=+c.dataset.st;if(j==G.sel.i)return;move(G.sel.i,G.st[G.sel.i].length-G.sel.k,j)});
-  on('rs',()=>{G.st=G.base.map(s=>s.slice());G.used=0;G.sel=null;render()});on('gv',()=>result(false));on('re',newGame);
+    if(G.sel&&G.sel.i!=i){move(G.sel.i,G.st[G.sel.i].length-G.sel.k,i,G.flipMode?1:0);return}G.sel=G.sel&&G.sel.i==i&&G.sel.k==k?null:{i,k};render()});
+  root.querySelectorAll('[data-st]').forEach(c=>c.onclick=()=>{if(!can||!G.sel)return;const j=+c.dataset.st;if(j==G.sel.i)return;move(G.sel.i,G.st[G.sel.i].length-G.sel.k,j,G.flipMode?1:0)});
+  on('fm',()=>{G.flipMode=!G.flipMode;render()});on('fp',()=>{if(G.sel)move(G.sel.i,G.st[G.sel.i].length-G.sel.k,G.sel.i,1)});
+  on('rs',()=>{G.st=G.base.map(s=>s.slice());G.used=0;G.sel=null;G.flipMode=false;render()});on('gv',()=>result(false));on('re',newGame);
 }
-function move(i,k,j){G.st=apply(G.st,[i,k,j]);G.used++;G.sel=null;G.flash=j;
+function move(i,k,j,f){G.st=apply(G.st,[i,k,j,f]);G.used++;G.sel=null;G.flipMode=false;G.flash=j;
   if(done(G.st,G.H,G.T))return result(true);if(G.used>=G.chal.n)return result(false);render()}
 function intro(){
   DR.status('준비');
   root.innerHTML=`<div class="card"><p class="k">5일차 감옥 매치</p><h2>수식의 탑</h2>
-  <div class="rule"><ol><li>탑 세 개에 숫자 블록(<b>7</b>)과 기호 블록(<b>+4</b>, <b>×3</b>, <b>−2</b>)이 섞여 쌓여 있다.</li>
-  <li>라운드마다 <b>목표 수</b>와 <b>층수</b>가 나온다. 그 층수의 탑을 위에서 아래로 읽은 식이 목표 수가 되면 완성. 맨 위는 반드시 숫자 블록이고, ×는 +·−보다 먼저 계산한다.</li>
-  <li>이동 한 번 = 한 탑의 위쪽에서 원하는 만큼 블록을 집어 다른 탑 위로 옮기기.</li>
+  <div class="rule"><ol><li>블록은 양면이다. 앞면은 숫자(<b>7</b>), 뒷면은 기호와 숫자(<b>+4</b>, <b>×3</b>, <b>−2</b>). 탑 세 개에 섞여 쌓여 있다.</li>
+  <li>라운드마다 <b>목표 수</b>와 <b>층수</b>가 나온다. 그 층수의 탑을 위에서 아래로 읽은 식이 목표 수가 되면 완성. 맨 위는 숫자 면, 그 아래는 모두 기호 면이어야 하고, ×는 +·−보다 먼저 계산한다.</li>
+  <li>이동 한 번 = 한 탑의 위쪽에서 원하는 만큼 블록을 집어 다른 탑 위로 옮기기. 옮기면서 <b>위아래를 뒤집을</b> 수 있고, 옮기지 않고 <b>제자리에서 뒤집는</b> 것도 1회 이동이다. 뒤집으면 순서가 거꾸로 되고 블록마다 반대 면이 나온다.</li>
   <li>먼저 버저를 누른 사람이 이동 횟수를 선언하면, 나머지는 ${EXTRA}초 안에 한 번씩 더 적은 횟수를 선언할 수 있다. 가장 적게 부른 사람이 직접 도전한다.</li>
   <li>최초 선언자가 도전하면 성공 +1 / 실패 −1, 추가 선언자가 도전하면 성공 +2 / 실패 −2. 탑은 다음 라운드에도 그대로 이어진다.</li>
   <li>누군가 <b>${GOAL}점</b>이 되면 끝, 그때 최하위가 탈락한다.</li></ol></div>
-  <p class="mut" style="font-size:14px">3인전 (나 + 봇 2명). 블록 구성은 방송에서 공개되지 않아 직접 정했다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
+  <p class="mut" style="font-size:14px">3인전 (나 + 봇 2명). 블록 9개의 숫자·기호는 직접 정했고, 블록 오른쪽 아래 작은 글씨가 뒷면이다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
 }
 DR.games.tower={title:'수식의 탑',start(r){root=r;intro()}};
 DR.towerTest={towerVal:s=>towerVal(s)};
