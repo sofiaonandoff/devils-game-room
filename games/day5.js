@@ -171,7 +171,7 @@ function flag(i,w=96){
   else if(t=='b'){const st=c.slice(1);s=st.map((k,j)=>`<rect y="${j*h/st.length}" width="${w}" height="${h/st.length+.5}" fill="${k}"/>`).join('')+`<rect width="${w/(st.length==3?4:3)}" height="${h}" fill="${c[0]}"/>`}
   return `<svg class="flg" viewBox="0 0 ${w} ${h}" role="img" aria-label="국기"><rect width="${w}" height="${h}" fill="#888"/>${s}<rect width="${w}" height="${h}" fill="none" stroke="#0003"/></svg>`;
 }
-const ROUNDS=3;
+const ROUNDS=3,PASS=3;
 function newGame(){
   const ps=[{name:'나',you:1}].concat(shuffle(DR.BOTS.slice()).slice(0,3).map(b=>({name:b[0],skill:.35+Math.random()*.5})));
   ps.forEach((p,i)=>{p.id=i;p.score=0;p.hist=[]});G={ps,round:0,only:null};nextRound();
@@ -179,7 +179,7 @@ function newGame(){
 const me=()=>G.ps[0];
 function nextRound(){
   G.round++;const idx=shuffle([...FL.keys()]);G.shown=idx.slice(0,10);G.opts=shuffle(idx.slice(0,25));G.pick=new Set();G.k=0;G.phase='show';render();
-  const step=()=>{G.k++;if(G.k>=G.shown.length){G.phase='pick';G.t0=Date.now();render();tick();return}render();DR.after(step,1000)};DR.after(step,1000);
+  const step=()=>{G.k++;if(G.k>=G.shown.length*PASS){G.phase='pick';G.t0=Date.now();render();tick();return}render();DR.after(step,1000)};DR.after(step,1000);
 }
 function tick(){if(G.phase!='pick')return;const l=40-(Date.now()-G.t0)/1000,e=root.querySelector('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)return submit();DR.after(tick,250)}
 function submit(){
@@ -194,7 +194,7 @@ function submit(){
 function render(){
   DR.status(G.phase=='end'?'끝':`${G.round}${G.round>ROUNDS?' (연장)':''} 라운드`);
   let main='';
-  if(G.phase=='show')main=`<p class="k">외워라 · ${Math.min(G.k+1,10)} / 10</p><div class="flbig">${flag(G.shown[G.k],300)}</div>`;
+  if(G.phase=='show')main=`<p class="k">외워라 · ${Math.floor(G.k/10)+1}/${PASS}바퀴 · ${G.k%10+1} / 10</p><div class="flbig">${flag(G.shown[G.k%10],300)}</div>`;
   else if(G.phase=='pick')main=`<div class="row sp"><p class="k">방금 나온 국기 <b>5개</b>를 골라라 (${G.pick.size}/5)</p><span>남은 <b id="tc">40</b>초</span></div>
     <div class="flgrid">${G.opts.map(i=>`<button class="flb ${G.pick.has(i)?'on':''}" data-f="${i}" aria-pressed="${G.pick.has(i)}">${flag(i)}</button>`).join('')}</div>
     <button class="go" id="sb" ${G.pick.size==5?'':'disabled'} style="margin-top:10px">제출</button>`;
@@ -202,14 +202,14 @@ function render(){
     ${G.phase=='end'?`<div class="rule pop"><b style="font-size:20px">${G.out.you?'가장 적게 맞혔다 — 유배지에서도 탈락':'통과 — 유배지에 남는다'}</b></div><button class="go" id="re">다시 하기</button>`:`<button class="go" id="nx" style="margin-top:10px">${G.tie&&G.round>=ROUNDS?'동점자 연장전':'다음 라운드'}</button>`}`}
   root.innerHTML=`<div class="grid2"><div class="card">${main}</div><div class="stackg"><div class="card"><p class="k">유배지 매치 · ${ROUNDS}라운드 합계 최하위 1명 탈락</p>
   <table>${G.ps.map(p=>`<tr class="${p.you?'me':''} ${G.phase=='end'&&G.out===p?'lose':''}"><td>${p.name}</td><td class="mut">${p.hist.join(' + ')||'-'}</td><td class="n">${p.score}</td></tr>`).join('')}</table></div>
-  <div class="card"><p class="k">방법</p><p class="mut" style="font-size:14px;margin:0">국기 10개가 1초씩 지나간다. 이어 나오는 25개 가운데 방금 본 국기 5개를 고른다. 색 배열이 비슷한 함정이 섞여 있다.</p></div></div></div>`;
+  <div class="card"><p class="k">방법</p><p class="mut" style="font-size:14px;margin:0">국기 10개가 1초씩 세 번 지나간다. 이어 나오는 25개 가운데 방금 본 국기 5개를 고른다. 색 배열이 비슷한 함정이 섞여 있다.</p></div></div></div>`;
   root.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const i=+b.dataset.f;if(G.pick.has(i))G.pick.delete(i);else if(G.pick.size<5)G.pick.add(i);render()});
   on('sb',submit);on('nx',nextRound);on('re',newGame);
 }
 function intro(){
   DR.status('준비');
   root.innerHTML=`<div class="card"><p class="k">5일차 유배지 매치</p><h2>만국기</h2>
-  <div class="rule"><ol><li>국기 10개가 1초에 하나씩 지나간다.</li><li>25개의 보기에서 방금 본 국기 5개를 골라 표시한다. 맞힌 개수가 점수.</li>
+  <div class="rule"><ol><li>국기 10개가 1초에 하나씩, 같은 순서로 <b>세 번</b> 지나간다 (30초).</li><li>25개의 보기에서 방금 본 국기 5개를 골라 표시한다. 맞힌 개수가 점수.</li>
   <li>${ROUNDS}라운드 합계가 가장 낮은 1명이 유배지에서도 탈락한다. 동점이면 동점자끼리 연장.</li></ol></div>
   <p class="mut" style="font-size:14px">4인전 (나 + 봇 3명). 국기는 단순화해 그렸다.</p><button class="go" id="go">시작</button></div>`;on('go',newGame);
 }
