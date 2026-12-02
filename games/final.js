@@ -103,7 +103,7 @@ DR.games.cardjanggi={title:'카드 장기',start(r){root=r;intro()}};
 const rnd=DR.rnd,shuffle=DR.shuffle;
 let root,G;
 const on=(id,f)=>{const e=root.querySelector('#'+id);if(e)e.onclick=f};
-const N=10,K=14,MINLEN=6,PROVE=180;
+const N=10,K=14,MINLEN=6,PROVE=300,PLACE=180;
 const PAL=['#e0384f','#e8c262','#2f8a5b','#2f6fb0','#7b5cc4','#e07b39','#3fb0b0','#d16ba5','#8fbf3a','#9a6b3f','#5d6b75','#f2f0ea','#1b3a6b','#b5121b'];
 const LET='ABCDEFGHIJKLMN';
 const nb=i=>{const r=Math.floor(i/N),c=i%N,o=[];if(r>0)o.push(i-N);if(r<N-1)o.push(i+N);if(c>0)o.push(i-1);if(c<N-1)o.push(i+1);return o};
@@ -115,14 +115,22 @@ function solve(board,budget){
   const base=board.map(v=>v>=0);
   const reach=(a,b,used)=>{const seen=new Set([a]),q=[a];while(q.length){const x=q.pop();for(const y of nb(x)){if(y==b)return true;if(!used[y]&&!seen.has(y)){seen.add(y);q.push(y)}}}return false};
   if(pairs.some(([a,b])=>!reach(a,b,base)))return false;
+  // 한 짝만 놓인 색: 짝을 놓을 자리까지 포함해 길이 있어야 한다
+  for(let k=0;k<K;k++){const c=[];board.forEach((v,i)=>{if(v===k)c.push(i)});if(c.length==1)pairs.push([c[0],null,k])}
   const tries=Math.max(20,Math.round(budget/150));
   for(let t=0;t<tries;t++){
     const used=base.slice(),paths={};let ok=true;
-    const order=pairs.slice().sort((x,y)=>man(x[0],x[1])-man(y[0],y[1])+(Math.random()-.5)*(t?6:0));
-    for(const [a,b,col] of order){const p=findPath(a,b,used);if(!p){ok=false;break}p.slice(1,-1).forEach(i=>used[i]=true);paths[col]=p}
+    const order=pairs.slice().sort((x,y)=>(x[1]==null)-(y[1]==null)||man(x[0],x[1])-man(y[0],y[1])+(Math.random()-.5)*(t?6:0));
+    for(const [a,b,col] of order){const p=b==null?findSingle(a,used):findPath(a,b,used);if(!p){ok=false;break}(b==null?p.slice(1):p.slice(1,-1)).forEach(i=>used[i]=true);paths[col]=p}
     if(ok)return paths;
   }
   return null;
+}
+function findSingle(a,used){
+  let steps=0;const path=[a],on=new Set([a]);
+  function dfs(x){if(++steps>3000)return false;if(path.length==MINLEN)return true;
+    for(const y of shuffle(nb(x))){if(used[y]||on.has(y))continue;path.push(y);on.add(y);if(dfs(y))return true;path.pop();on.delete(y)}return false}
+  return dfs(a)?path:null;
 }
 function findPath(a,b,used){
   const prev=new Map([[a,-1]]),q=[a];
@@ -138,7 +146,7 @@ function findPath(a,b,used){
 }
 function newMatch(){G={pts:{1:0,2:0},roundN:0,starter:rnd(2)?1:2,bot:DR.BOTS[rnd(7)][0],log:[]};newRound()}
 function newRound(){
-  G.roundN++;G.board=Array(N*N).fill(-1);G.turn=G.starter;G.placedTurns=0;G.paths=null;G.pending=[];G.phase='place';G.lastPl=null;G.myPaths={};G.res=null;render();
+  G.roundN++;G.board=Array(N*N).fill(-1);G.turn=G.starter;G.placedTurns=0;G.paths=null;G.pending=[];G.phase='place';G.lastPl=null;G.myPaths={};G.ghost={};G.gsel=null;G.res=null;G.tp=Date.now();render();ptick();
   if(G.turn==2)DR.after(botPlace,900);
 }
 const left=()=>{const r=[];for(let k=0;k<K;k++){const n=G.board.filter(v=>v===k).length;for(let j=n;j<2;j++)r.push(k)}return r};
@@ -148,7 +156,7 @@ function commit(who,cells){
   G.log.unshift({t:`${who==1?'나':G.bot}: ${cells.map(([i,k])=>LET[k]).join(', ')} 배치`});
   G.turn=3-who;
   if(!left().length){G.log.unshift({t:'모든 말을 놓았다 — 마지막에 놓은 쪽이 증명한다',c:'p'});return declare(G.turn,true)}
-  G.phase='place';render();
+  G.phase='place';G.tp=Date.now();render();ptick();
   if(G.turn==2)DR.after(()=>botThink(),700);
 }
 function botThink(){
@@ -171,44 +179,54 @@ function botPlace(){
 function declare(by,forced){
   G.decl=by;const prover=3-by;G.prover=prover;G.log.unshift({t:`${by==1?'나':G.bot}${forced?'':' — 불가능 선언!'}`,c:'b'});
   if(prover==2){G.phase='botprove';render();DR.after(()=>{const r=solve(G.board,250000);G.paths=r||null;roundEnd(!!r)},1200)}
-  else{G.phase='prove';G.t0=Date.now();G.myPaths={};G.cur=null;render();tick()}
+  else{G.phase='prove';G.t0=Date.now();G.myPaths={};G.ghost={};G.gsel=null;G.cur=null;render();tick()}
 }
+function ptick(){if(G.phase!='place'||G.turn!=1)return;const tok=G.tp,l=PLACE-(Date.now()-G.tp)/1000,e=root.querySelector('#pc');if(e)e.textContent=Math.max(0,Math.ceil(l));
+  if(l<=0){G.prover=1;G.decl=2;G.log.unshift({t:'3분 안에 놓지 못했다',c:'b'});return roundEnd(false)}DR.after(()=>{if(G.tp===tok)ptick()},300)}
 function tick(){if(G.phase!='prove')return;const l=PROVE-(Date.now()-G.t0)/1000,e=root.querySelector('#tc');if(e)e.textContent=Math.max(0,Math.ceil(l));if(l<=0)return roundEnd(false);DR.after(tick,300)}
-function pairsOnBoard(){const r=[];for(let k=0;k<K;k++)if(G.board.filter(v=>v===k).length==2)r.push(k);return r}
-function proofDone(){return pairsOnBoard().every(k=>{const p=G.myPaths[k];return p&&p.done})}
+const ghostAt=i=>{for(const [k,c] of Object.entries(G.ghost))if(c===i)return +k;return -1};
+const pb=i=>G.board[i]>=0?G.board[i]:ghostAt(i);
+const cnt=k=>G.board.filter(v=>v===k).length;
+function colorsOnBoard(){const r=[];for(let k=0;k<K;k++)if(cnt(k))r.push(k);return r}
+function pairsOnBoard(){return colorsOnBoard().filter(k=>cnt(k)==2||G.ghost[k]!=null)}
+function proofDone(){return colorsOnBoard().every(k=>{const p=G.myPaths[k];return (cnt(k)==2||G.ghost[k]!=null)&&p&&p.done})}
 function roundEnd(ok){
   const w=ok?G.prover:G.decl;G.pts[w]++;G.res={ok,w};
   G.log.unshift({t:`${G.prover==1?'내':G.bot+'의'} 증명 ${ok?'성공':'실패'} → ${w==1?'나':G.bot} +1`,c:'p'});
-  G.starter=w==1?2:1;G.phase=G.pts[1]>=3||G.pts[2]>=3?'end':'roundEnd';
+  G.loser=3-w;if(G.loser==2)G.starter=rnd(2)?1:2;G.phase=G.pts[1]>=3||G.pts[2]>=3?'end':'roundEnd';
   if(G.phase=='end')DR.record('colorlink',{clear:G.pts[1]>=3,score:G.pts[1],text:`${G.pts[1]} : ${G.pts[2]}`});
   render();
 }
+function botGhost(i){if(!G.paths)return -1;for(const [k,p] of Object.entries(G.paths))if(cnt(+k)==1&&p[p.length-1]===i)return +k;return -1}
 function cellOwner(i){for(const [k,p] of Object.entries(G.myPaths))if(p.cells.includes(i))return +k;if(G.paths)for(const [k,p] of Object.entries(G.paths))if(p.includes(i))return +k;return -1}
 function render(){
   DR.status(G.phase=='end'?'끝':`${G.roundN}라운드 · 나 ${G.pts[1]} : ${G.pts[2]} ${G.bot}`);
   const pend=new Map(G.pending.map(([i,k])=>[i,k])),last=new Set(G.lastPl?G.lastPl.cells:[]);
-  const cells=G.board.map((v,i)=>{const k=v>=0?v:pend.has(i)?pend.get(i):-1,ow=cellOwner(i);
-    return `<button class="clc ${last.has(i)?'lt':''} ${pend.has(i)?'pd':''}" data-i="${i}" style="${ow>=0?`background:${PAL[ow]}55`:''}" aria-label="${Math.floor(i/N)+1}행 ${i%N+1}열${k>=0?' '+LET[k]:''}">${k>=0?`<span class="cld" style="background:${PAL[k]};color:${k==11||k==1||k==8?'#222':'#fff'}">${LET[k]}</span>`:''}</button>`}).join('');
+  const cells=G.board.map((v,i)=>{const gh=v<0&&(G.phase=='prove'?ghostAt(i):botGhost(i))>=0,k=v>=0?v:pend.has(i)?pend.get(i):gh?(G.phase=='prove'?ghostAt(i):botGhost(i)):-1,ow=cellOwner(i);
+    return `<button class="clc ${last.has(i)?'lt':''} ${pend.has(i)?'pd':''}" data-i="${i}" style="${ow>=0?`background:${PAL[ow]}55`:''}" aria-label="${Math.floor(i/N)+1}행 ${i%N+1}열${k>=0?' '+LET[k]:''}">${k>=0?`<span class="cld ${gh?'gh':''}" style="background:${PAL[k]};color:${k==11||k==1||k==8?'#222':'#fff'}">${LET[k]}</span>`:''}</button>`}).join('');
   const pool=left(),myTurn=G.phase=='place'&&G.turn==1;let side='';
-  if(G.phase=='place')side=myTurn?`<p class="k">내 차례 · ${need()}개 놓기${need()==2?' (서로 다른 색)':''}</p>
+  if(G.phase=='place')side=myTurn?`<div class="row sp"><p class="k">내 차례 · ${need()}개 놓기${need()==2?' (서로 다른 색)':''}</p><span class="mut">남은 <b id="pc">${PLACE}</b>초</span></div>
     <div class="clp">${[...new Set(pool)].map(k=>`<button class="clk ${G.col===k?'on':''}" data-k="${k}" style="background:${PAL[k]};color:${k==11||k==1||k==8?'#222':'#fff'}" aria-label="${LET[k]} 색">${LET[k]}<small>${pool.filter(x=>x==k).length}</small></button>`).join('')}</div>
     <p class="mut" style="font-size:13px">색을 고르고 빈칸을 누른다. 놓은 말을 다시 누르면 취소.</p>
     <div class="row"><button class="go" id="cm" ${G.pending.length==need()?'':'disabled'}>배치 완료</button>${G.placedTurns?'<button id="dc">불가능 선언</button>':''}</div>
     <p class="mut" style="font-size:13px">상대가 방금 놓은 뒤 모든 짝을 이을 수 없다고 보면 <b>불가능 선언</b>. 상대가 ${PROVE/60}분 안에 증명하면 상대 +1, 못 하면 내가 +1.</p>`
     :`<p class="k">${G.bot}의 차례</p><p class="mut">생각하는 중…</p>`;
-  else if(G.phase=='prove'){const ks=pairsOnBoard();
-    side=`<p class="k">증명하라 · 남은 <b id="tc">${PROVE}</b>초</p><p class="mut" style="font-size:13px">말을 누르고 이웃 칸을 차례로 눌러 짝까지 길을 긋는다. 길은 양 끝 포함 ${MINLEN}칸 이상, 다른 길과 겹칠 수 없다. 길 위 칸을 다시 누르면 거기까지 지운다.</p>
-    <div class="clp">${ks.map(k=>{const p=G.myPaths[k];return `<span class="clk ${p&&p.done?'ok':''} ${G.cur===k?'on':''}" style="background:${PAL[k]};color:${k==11||k==1||k==8?'#222':'#fff'}">${LET[k]}${p&&p.done?'✓':''}</span>`}).join('')}</div>
+  else if(G.phase=='prove'){const ks=colorsOnBoard(),tc=k=>k==11||k==1||k==8?'#222':'#fff';
+    side=`<p class="k">증명하라 · 남은 <b id="tc">${PROVE}</b>초</p>
+    <p class="mut" style="font-size:13px"><b>한 짝만 놓인 색</b>(점선)은 먼저 색을 누르고 빈칸을 눌러 짝을 놓는다. 그다음 말을 누르고 이웃 칸을 차례로 눌러 짝까지 길을 긋는다. 길은 양 끝 포함 ${MINLEN}칸 이상, 다른 길과 겹칠 수 없다. 길 위 칸을 다시 누르면 거기까지 지운다.</p>
+    <div class="clp">${ks.map(k=>{const p=G.myPaths[k],single=cnt(k)==1;return `<button class="clk ${single?'sg':''} ${p&&p.done?'ok':''} ${G.cur===k||G.gsel===k?'on':''}" ${single?`data-gk="${k}"`:'tabindex="-1"'} style="background:${PAL[k]};color:${tc(k)}" aria-label="${LET[k]}${single?' 짝 놓기':''}">${LET[k]}${p&&p.done?'✓':single&&G.ghost[k]==null?'<small>짝?</small>':''}</button>`}).join('')}</div>
+    ${G.gsel!=null?`<p style="font-size:14px"><b>${LET[G.gsel]}</b>의 짝을 놓을 빈칸을 누른다.</p>`:''}
     ${G.warn?'<p class="warn" style="font-size:13px">길이 너무 짧다 — 양 끝 포함 '+MINLEN+'칸 이상</p>':''}<div class="row"><button class="go" id="pf" ${proofDone()?'':'disabled'}>증명 제출</button><button id="gv">포기</button></div>`}
   else if(G.phase=='botprove')side=`<p class="k">${G.bot}가 증명하는 중…</p>`;
   else if(G.phase=='roundEnd'||G.phase=='end')side=`<div class="ann pop"><small>${G.prover==1?'내':G.bot+'의'} 증명</small><b>${G.res.ok?'성공':'실패'}</b><small>${G.res.w==1?'나':G.bot} +1 · 나 ${G.pts[1]} : ${G.pts[2]} ${G.bot}</small></div>
-    ${G.phase=='end'?`<h2>${G.pts[1]>=3?'컬러 링크 승리!':'컬러 링크 패배'}</h2><button class="go" id="re">다시 하기</button>`:'<button class="go" id="nr">다음 라운드</button>'}`;
+    ${G.phase=='end'?`<h2>${G.pts[1]>=3?'컬러 링크 승리!':'컬러 링크 패배'}</h2><button class="go" id="re">다시 하기</button>`:G.loser==1?'<p>진 사람이 다음 라운드 선을 정한다.</p><div class="row"><button class="go" id="f1">내가 먼저</button><button id="f2">상대가 먼저</button></div>':`<p>${G.bot}가 다음 라운드 선을 정했다: <b>${G.starter==1?'나':G.bot}</b> 먼저.</p><button class="go" id="nr">다음 라운드</button>`}`;
   root.innerHTML=`<div class="grid2"><div class="card"><div class="clb" style="--n:${N}">${cells}</div></div>
   <div class="stackg"><div class="card pop">${side}</div><div class="card"><p class="k">3점 먼저 · ${N}×${N} · ${K}색 × 2개</p><ul class="log">${G.log.slice(0,8).map(l=>`<li class="${l.c||''}">${l.t}</li>`).join('')}</ul></div></div></div>`;
   root.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{G.col=+b.dataset.k;render()});
   root.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>clickCell(+b.dataset.i));
   on('cm',()=>{const c=G.pending;G.pending=[];commit(1,c)});on('dc',()=>declare(1));
-  on('pf',()=>{if(proofDone())roundEnd(true)});on('gv',()=>roundEnd(false));on('nr',newRound);on('re',newMatch);
+  on('pf',()=>{if(proofDone())roundEnd(true)});on('gv',()=>roundEnd(false));on('nr',newRound);on('f1',()=>{G.starter=1;newRound()});on('f2',()=>{G.starter=2;newRound()});
+  root.querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.gk;G.gsel=G.gsel===k?null:k;G.cur=null;render()});on('re',newMatch);
 }
 function clickCell(i){
   if(G.phase=='place'&&G.turn==1){
@@ -218,7 +236,8 @@ function clickCell(i){
     if(avail<=0||G.pending.length>=need()||G.pending.some(x=>x[1]==k))return;
     G.pending.push([i,k]);render();return}
   if(G.phase=='prove'){
-    const v=G.board[i];
+    if(G.gsel!=null){if(pb(i)<0&&!Object.values(G.myPaths).some(q=>q.cells.includes(i))){const k=G.gsel;G.ghost[k]=i;delete G.myPaths[k];G.gsel=null;render()}return}
+    const v=pb(i);
     if(G.cur!=null){const p=G.myPaths[G.cur],end=p.cells[p.cells.length-1];
       if(nb(end).includes(i)&&(v<0||v===G.cur&&i!==p.cells[0])&&!Object.values(G.myPaths).some(q=>q.cells.includes(i)))return extend(i)}
     if(v>=0&&pairsOnBoard().includes(v)){G.myPaths[v]={cells:[i],done:false};G.cur=v;return render()}
@@ -228,9 +247,9 @@ function clickCell(i){
 function extend(i){
   G.warn=0;const k=G.cur;if(k==null)return;const p=G.myPaths[k];if(!p||p.done)return;const end=p.cells[p.cells.length-1];
   if(!nb(end).includes(i))return;
-  if(G.board[i]>=0&&G.board[i]!==k)return;
+  if(pb(i)>=0&&pb(i)!==k)return;
   if(Object.values(G.myPaths).some(q=>q!==p&&q.cells.includes(i)))return;
-  if(G.board[i]===k){if(i===p.cells[0])return;if(p.cells.length+1<MINLEN){G.warn=1;return render()}p.cells.push(i);p.done=true;G.cur=null;return render()}
+  if(pb(i)===k){if(i===p.cells[0])return;if(p.cells.length+1<MINLEN){G.warn=1;return render()}p.cells.push(i);p.done=true;G.cur=null;return render()}
   p.cells.push(i);render();
 }
 function intro(){
@@ -239,12 +258,13 @@ function intro(){
   <div class="rule"><ol><li>${N}×${N} 판, ${K}가지 색 말이 2개씩 (모두 ${K*2}개).</li>
   <li>처음 차례는 1개, 그다음부터는 차례마다 <b>서로 다른 색 2개</b>를 놓는다.</li>
   <li>같은 색 두 말은 상하좌우로 이어진 길로 연결될 수 있어야 한다. 길은 양 끝을 포함해 <b>${MINLEN}칸 이상</b>, 다른 길과 겹치거나 엇갈릴 수 없다.</li>
-  <li>상대가 놓은 직후 <b>불가능 선언</b>을 할 수 있다. 방금 놓은 사람이 제한 시간 안에 모든 길을 그려 증명하면 그 사람 +1, 못 하면 선언한 사람 +1.</li>
-  <li>5라운드 3선승. 라운드에서 진 사람이 다음 라운드를 먼저 시작한다.</li></ol></div>
-  <p class="mut" style="font-size:14px">1:1 (나 vs 봇). 증명 시간은 ${PROVE/60}분으로 줄였다.</p><button class="go" id="go">시작</button></div>`;on('go',newMatch);
+  <li>한 짝만 놓인 말도 규칙을 지키며 짝과 이어질 수 있어야 한다. 차례마다 ${PLACE/60}분 안에 놓지 못하면 그 라운드는 진다.</li>
+  <li>상대가 놓은 직후 <b>불가능 선언</b>을 할 수 있다. 방금 놓은 사람은 ${PROVE/60}분 안에 <b>한 짝만 놓인 말의 짝까지 직접 놓고</b> 모든 길을 그려 증명한다. 성공하면 그 사람 +1, 못 하면 선언한 사람 +1.</li>
+  <li>첫 라운드 선은 동전으로 정하고, 그다음부터는 진 사람이 선을 정한다. 5라운드 3선승.</li></ol></div>
+  <p class="mut" style="font-size:14px">1:1 (나 vs 봇). 판 크기는 방송에서 밝히지 않아 ${N}×${N}로 정했다.</p><button class="go" id="go">시작</button></div>`;on('go',newMatch);
 }
 DR.games.colorlink={title:'컬러 링크',start(r){root=r;intro()}};
-DR.linkTest={solve};
+DR.linkTest={solve,state:()=>G,declare:b=>declare(b)};
 }
 
 /* =================== 결승 3회전: 수식 신호등 =================== */
